@@ -345,8 +345,13 @@ class Game {
     const pi = project(w.p.x, w.p.y, w.p.z, this.aspect);
     const d = this.segDist(ax, ay, bx, by, p), di = this.segDist(ax, ay, bx, by, pi), near = Math.min(d, di), g = this.gesture(ms), wide = this.wideK(p.x), R = CFG.hitR * Math.max(.88, tol) * (1 + .75 * wide);
     const through = g.s > .1 ? ((bx - p.x) * g.x - (by - p.y) * g.y) / g.s : 0;
+    if (w.high && !this.pend) { // balle haute : un geste parti un peu tôt attend que la balle monte, puis smashe
+      if (this.held() && near < R * 1.15 && g.y > .5 * g.s && g.s > CFG.swipe && tau < 0 && this.ball.y < 1.1 && (!this.elan || g.s > this.elan.g.s)) this.elan = { ms, g };
+      if (this.elan && (ms - this.elan.ms > 450 || (g.y < -.5 * g.s && g.s > 1.2))) this.elan = null;
+      if (this.elan) { if (this.ball.y >= 1.07 || tau >= 0) return this.contact(Math.max(-.04, Math.min(.04, tau)), this.elan.g, p.x + (bx - p.x) * .5, p.y + (by - p.y) * .5, p, ms); return; }
+    }
     if (this.held() && near < R && g.s > (tau < -.05 ? 1.7 : CFG.swipe) && through > .025 && !(plat(g) && tau < .02) && !(g.y < -.35 * g.s && (tau < -.05 || !this.fromAbove(ms, p.y)))) {
-      if (tau < -.07 && d < R * .7 && g.y > 0) return this.contact(tau, g, bx, by, p, ms); // prise tôt, juste après le rebond : la raquette est sur la balle, elle la joue
+      if (tau < -.07 && d < R * .7 && g.y > 0 && !w.high) return this.contact(tau, g, bx, by, p, ms); // prise tôt, juste après le rebond : la raquette est sur la balle, elle la joue
       if (tau >= -.07) return this.contact(tau - through / g.s * this.cfg.gs, g, bx, by, p, ms); this.buf = { ms, g }; // trop tôt pour frapper : c'est peut-être l'élan
     }
     if (this.buf && (ms - this.buf.ms > 420 || (near < R * .5 && g.s < .6) || (g.y < -.35 * g.s && g.s > .4))) this.buf = null; // le doigt s'est posé sur la balle : il bloque
@@ -354,7 +359,7 @@ class Game {
     if (this.held() && tau >= 0 && g.s > this.doux() && g.y < -.75 * g.s && near < R * .8 && this.fromAbove(ms, p.y, 300, .06)) return this.contact(tau, g, bx, by, p, ms); // descente douce : amortie
     if (this.held() && tau >= (g.s > .35 ? .07 : .045) && near < R * (tau < .12 ? .5 : 1)) return this.contact(tau, g, bx, by, p, ms);
     if (this.held() && tau > CFG.late && d < R * 1.1) return this.contact(tau, g, bx, by, p, ms); // reprise loin derrière la table
-    if (this.held() && tau < -.03 && g.s < .25 && d < R * .45 && di > R * .8) return this.contact(tau, { x: 0, y: 0, s: 0 }, bx, by, p, ms); // raquette posée devant, dès le rebond
+    if (this.held() && tau < -.03 && !w.high && g.s < .25 && d < R * .45 && di > R * .8) return this.contact(tau, { x: 0, y: 0, s: 0 }, bx, by, p, ms); // raquette posée devant, dès le rebond
     if (this.held() && tau >= .06 && near < R * CFG.allonge && this.versBalle(ms, p)) { this.loin = true; return this.contact(tau, { x: 0, y: 0, s: 0 }, bx, by, p, ms); } // tendu au maximum : la raquette touche quand même
     if ((this.fin === 'smash' && this.mode === 'match' && this.subis > 3 && tau > .06) || this.t > Math.max(w.tL, w.tc + CFG.late * Math.max(.92, tol)) || this.t > w.tMax) { this.wait = null; this.fault = { mine: true, t: Math.max(this.t, w.tEnd), why: this.r.down ? 'missed' : 'nofinger' }; }
   }
@@ -371,7 +376,7 @@ class Game {
     if (away >= .8 && Math.abs(o.x) > .1) return { x: -Math.sign(o.x) * .5, k: away * .8 }; return null;
   }
   launch(by, p, v, sp) {
-    this.path = simulate(p, v, sp); this.t = 0; this.ei = 0; this.by = by; this.wait = null; this.plan = null; this.fault = null; this.buf = null; this.loin = false; this.spinIn = sp; this.state = 'rally';
+    this.path = simulate(p, v, sp); this.t = 0; this.ei = 0; this.by = by; this.wait = null; this.plan = null; this.fault = null; this.buf = null; this.elan = null; this.loin = false; this.spinIn = sp; this.state = 'rally';
     const d = by === 0 ? -1 : 1, serve = this.isServe, ev = this.path.ev.filter(e => e.type !== 'cord'); let i = 0;
     if (serve) { if (!(ev[0] && ev[0].type === 'table' && ev[0].side === -d)) { this.fault = { t: ev[0] ? ev[0].t : 1, why: 'serve' }; return null; } i = 1; }
     const e = ev[i], net = this.path.ev.some(x => x.type === 'net');
@@ -390,7 +395,7 @@ class Game {
   }
   firePlayer(o) {
     const L = this.mode === 'tuto' && TUTO[this.step], brut = o.g, sens = L && L.cal && (L.key === 'chop' ? brut.y < -.35 * brut.s : brut.y > 0) && brut.s > .3, g = sens ? { x: brut.x * L.vise / brut.s, y: brut.y * L.vise / brut.s, s: L.vise } : normal(brut, this.cal);
-    const tau0 = o.tau, tau = tau0 < -.05 ? Math.max(-.1, -.05 + (tau0 + .05) * .3) : tau0, w = o.w, derriere = tau0 > CFG.late, inc = this.spinIn, b = { ...this.ball }, A = Math.abs(tau), { v: gv, c: gc, e: ge, t: gt } = this.gear, qt = 1.05 * this.cfg.tol * (1 + (gc > 0 ? .06 : .075) * gc), side = g.s > .1 ? Math.abs(o.dx * -g.y - o.dy * g.x) / g.s / (1 + .3 * (o.wide || 0)) : 0, edge = g.s >= CFG.swipe * .75 && side > .062 * qt, q = plat(g) || g.s < CFG.swipe * .75 ? (A < .11 ? 1 : 0) : A < .025 * qt && side < .042 * qt ? 2 : A < .062 * qt * (g.y < -.35 * g.s ? 1.5 * (1 + .12 * gt) : 1) ? 1 : 0;
+    const tau0 = o.tau, tau = tau0 < -.05 ? Math.max(-.1, -.05 + (tau0 + .05) * .3) : tau0, w = o.w, haute = !!(o.w && o.w.high), derriere = tau0 > CFG.late, inc = this.spinIn, b = { ...this.ball }, A = Math.abs(tau), { v: gv, c: gc, e: ge, t: gt } = this.gear, qt = 1.05 * this.cfg.tol * (1 + (gc > 0 ? .06 : .075) * gc), side = g.s > .1 ? Math.abs(o.dx * -g.y - o.dy * g.x) / g.s / (1 + .3 * (o.wide || 0)) : 0, edge = g.s >= CFG.swipe * .75 && side > .062 * qt, q = plat(g) || g.s < CFG.swipe * .75 ? (A < .11 ? 1 : 0) : A < .025 * qt && side < .042 * qt ? 2 : A < .062 * qt * (g.y < -.35 * g.s ? 1.5 * (1 + .12 * gt) : 1) ? 1 : 0;
     const rush = (this.inP || 0) > .62; let panic = 0, soft = false, drop = false, popped = false, p, sp, tx, d, T, clear = .05, kind, aim = null, kill = false, soin = 0, sauve = false; const s = g.s;
     const loin = this.loin; this.loin = false;
     if (loin || plat(g) || (s < CFG.swipe * .75 && !(s > .45 && g.y < -.75 * s))) { kind = 'block'; p = .12; sp = { t: clamp(.15 + inc.t * -.15, -.2, .3), s: 0 }; tx = clamp(o.off * 2.4, -.35, .35) + this.g() * .12; d = .86; T = .44; clear = .04; if (loin) { soft = true; clear = .22; T = .56; tx *= .6; } }
@@ -405,16 +410,17 @@ class Game {
           const k = clamp((s - CFG.swipe) / (CFG.dropS - CFG.swipe), 0, 1); clear = lerp(.19, .012, Math.sqrt(soin)); d = lerp(.70, .30, soin) + .16 * k; T = lerp(.56, .47, soin);
           sp = { t: -.9, s: clamp(g.x / s, -1, 1) * .15 }; p = popped ? .08 : .15;
         } else { const k = clamp((s - CFG.dropS) / 2.2, 0, 1); popped = q === 0 || ((this.inP || 0) > .62 && q < 2); sp = { t: -(.65 + .25 * k), s: clamp(g.x / s, -1, 1) * .25 }; T = .47 - .05 * k; d = lerp(.80, 1.08, k); clear = popped ? .16 : .04; p = popped ? .08 : .2 + .13 * k; } }
-      else { kind = 'drive'; const p0 = p; this.dc = 0; const up = clamp(g.y / s, 0, 1); sp = { t: .2 + up * (.25 + .5 * p), s: clamp(g.x / s, -1, 1) * .55 * p }; soft = (!q || ((this.inP || 0) > .62 && this.rnd() < (q === 2 ? .10 : .55))); if (edge) { p *= .72; tx += (Math.sign(o.dx) || 1) * .16; } if (soft) { p *= .45; clear = this.mode === 'duel' ? .36 : .2; } if (rush) { if (this.mode === 'duel' && p0 > .6 && q < 2) panic = (p0 - .6) * 1.5; const k = q === 2 ? .8 : .5; tx *= k; p = Math.min(p, k * .75); } T = lerp(.56, .30, p); d = 1.0 + panic; }
+      else { kind = 'drive'; const p0 = p; this.dc = 0; const up = clamp(g.y / s, 0, 1); sp = { t: .2 + up * (.25 + .5 * p), s: clamp(g.x / s, -1, 1) * .55 * p }; soft = ((!q && !(haute && A < .11)) || ((this.inP || 0) > .62 && this.rnd() < (q === 2 ? .10 : .55))); if (edge) { p *= .72; tx += (Math.sign(o.dx) || 1) * .16; } if (soft) { p *= .45; clear = this.mode === 'duel' ? .36 : .2; } if (rush) { if (this.mode === 'duel' && p0 > .6 && q < 2) panic = (p0 - .6) * 1.5; const k = q === 2 ? .8 : .5; tx *= k; p = Math.min(p, k * .75); } T = lerp(.56, .30, p); d = 1.0 + panic; }
     }
-    if (this.fin && this.mode === 'match' && (q < 2 || this.finAlt) && kind !== 'chop') { soft = true; clear = Math.max(clear, .2); p = Math.min(p, .2); T = Math.max(T, .52); tx *= .6; sauve = this.finCause || 'smash'; } // coup gagnant rattrapé : la balle revient, mais molle
+    if (this.fin && this.mode === 'match' && (q < 2 || (this.finAlt && this.finCause === 'contre')) && kind !== 'chop' && !haute) { soft = true; clear = Math.max(clear, .2); p = Math.min(p, .2); T = Math.max(T, .52); tx *= .6; sauve = this.finCause || 'smash'; } // coup gagnant rattrapé : la balle revient, mais molle
     if (derriere) { soft = true; if (kind === 'chop') { drop = false; popped = true; } clear = Math.max(clear, .30); p = Math.min(p, .15); T = .66; d = .85; tx *= .7; sp = { t: .15, s: 0 }; sauve = this.finCause || 'smash'; } // reprise de loin : une chandelle, l'adversaire peut attaquer
     this.subis = sauve ? (this.subis || 0) + 1 : 0; // coups sauvés de suite : au quatrième, le smash est imparable
-    const high = b.y >= 1.07, smash = kind === 'drive' && high && p > .42;
-    if (smash) { T *= .82; sp.t = .35; }
+    const high = b.y >= (haute ? .98 : 1.07), smash = kind === 'drive' && high && !derriere && p > (haute ? .3 : .42);
+    if (smash) { if (haute) { p = Math.max(p, .6); T = Math.min(T, lerp(.56, .30, p)); } T *= .80; sp.t = .35; }
+    if (sauve && this.subis > 4 && this.rnd() < .25 * (this.subis - 4)) this.lache = true; // on ne défend pas indéfiniment
     const net = q === 2 && kind === 'drive' && !soft && p > .3; if (net) { T *= CFG.netT; p = Math.min(1, p + .1); } // une frappe parfaite prend l'adversaire de vitesse
     if (this.fin && this.mode === 'match' && q === 0 && this.rnd() < .5) kill = true; // sauvée de justesse : la balle revient haute
-    let whyTip = null;
+    let whyTip = null; if (this.lache) { this.lache = false; d += .6; whyTip = 'flood'; }
     {
       const wild = kind === 'drive' && p > .64 && q < 2 && !rush ? (p - .64) * (q ? high && this.mode !== 'duel' ? 1 : 1.9 : 2.6) : 0; d += wild; if (p > .72 && !rush && (q < 2 || this.mode === 'duel')) d += Math.abs(this.g()) * (p - .72) * 1.9; if (kind === 'drive') { T *= 1 - .042 * gv; sp.t = Math.min(1.1, sp.t * (1 + .17 * ge)); sp.s *= 1 + .3 * ge; } const st = this.cfg.strict * (1 - (gc > 0 ? .06 : .09) * gc + .04 * Math.max(0, gv)); tx += this.g() * (.05 + (2 - q) * .06) * st + tau * .6 * st;
       const pmax = lerp(.46, 1.1, clamp((b.y - .86) / .30, 0, 1)) - Math.max(0, -inc.t - .3) * .2, over = rush || (q === 2 && this.mode !== 'duel') ? 0 : Math.max(0, p - pmax);
@@ -458,8 +464,8 @@ class Game {
     if (strain > 1) plan.kind = strain < 1.45 ? 'whiff' : 'none';
     else { plan.kind = 'hit'; const u = this.rnd(); plan.bad = u < pe; plan.weak = !plan.bad && !(this.last && this.last.soft) && (strain > .6 + read * .3 || (read < .5 && this.rnd() < calm * (diff * 1.1 + .03 + Math.min(.3, Math.max(0, this.rally - 8) * .02)))); if (!plan.bad && this.last && this.last.kind === 'block' && this.last.q && this.blk === 1 && (this.inP || 0) > .6 && this.rnd() < .35) plan.weak = true; if (!plan.bad && dropped && !this.last.popped && this.rnd() < .5 * this.last.soin * (1 - Math.max(read, guet))) plan.weak = true; if (plan.bad && pw > .85 && this.rnd() < .5) plan.kind = 'whiff'; }
     const soft = this.last && this.last.soft; if (plan.kind === 'hit' && !plan.weak && (plan.read || plan.blk || c.pow >= .5 || (plan.easy && c.pun > .8) || (soft && c.pun > .8))) plan.side = this.rnd() < .65 ? -Math.sign(this.r.x - .5 || 1) : Math.sign(this.r.x - .5 || 1); plan.u = this.rnd();
-    if (plan.kind === 'hit' && this.last && (this.last.kill || (this.last.sauve && c.kill && this.rnd() < c.kill + .15 * (this.subis - 1)))) { plan.bad = plan.weak = false; plan.fin = 'smash'; plan.cause = this.last.sauve || 'smash'; }
-    else if (plan.kind === 'hit' && !plan.bad && c.contre && !dropped && ok && gu.habit && strain < .8 && this.rnd() < c.contre * gu.k * (gu.alt ? 1 : .35)) { plan.weak = false; plan.fin = 'contre'; this.finSide = Math.sign(gu.x); this.finAlt = !!gu.alt; }
+    if (plan.kind === 'hit' && this.last && (this.last.kill || (this.last.sauve && c.kill && this.rnd() < c.kill + .15 * (this.subis - 1)))) { plan.bad = plan.weak = false; if (this.last.sauve && this.rnd() < .12 * (this.subis - 3)) plan.bad = true; else { plan.fin = 'smash'; plan.cause = this.last.sauve || 'smash'; } }
+    else if (plan.kind === 'hit' && !plan.bad && c.contre && !dropped && ok && gu.habit && strain < .8 && this.rnd() < c.contre * gu.k * (gu.alt ? 1 : .6)) { plan.weak = false; plan.fin = 'contre'; this.finSide = Math.sign(gu.x); this.finAlt = !!gu.alt; }
     else if (plan.kind === 'hit' && c.contre && dropped && guet > .3 && strain < .9 && this.rnd() < .6 * c.contre * guet) { plan.bad = plan.weak = false; plan.fin = 'contre'; plan.guet = true; this.finSide = 0; this.finAlt = false; }
     if (plan.fin) { plan.side = -Math.sign(this.r.x - .5 || 1); plan.u = 1; } this.plan = plan; this.emit('plan', plan);
   }
