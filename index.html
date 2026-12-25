@@ -133,13 +133,28 @@ const OPPS = [
   { id: 'viktor', eq: 0, kill: 0.6, contre: 0.9, name: 'Viktor', nick: 'Le mur', tip: 'Il retient où tu vises, s’y place et te contre. Change de coin.', sr: 1, bz: -1.95, read: 1, gs: 1.0, fair: 0.74, tol: .8, strict: 1.08, speed: 2.9, pun: .85, vs: 2.2, react: 0.18, err: 0.007, pow: 0.6, top: .45, back: .4, side: .15, place: .75, smash: .55, skin: '#e8c3a6', hair: 'bald', hairC: '#c9a66b', shirt: '#394a5e', trim: '#d9d4c7', h: 1.08, medal: ['wrong', 2, '2 points à contre-pied'] },
   { id: 'iris', eq: 0, kill: 0.75, contre: 0.88, f: 1, name: 'Iris', nick: 'La championne', tip: 'Elle fait tout, vite, et punit tes habitudes. Surprends-la.', sr: 0.95, bz: -1.85, read: 1, gs: 1.04, fair: 0.72, tol: .8, strict: .95, speed: 3.3, pun: .85, vs: 1.2, react: 0.165, err: 0.011, pow: 0.8, top: .6, back: .35, side: .4, place: .95, smash: .6, skin: '#8a5a3d', hair: 'band', hairC: '#efe9da', shirt: '#17181b', trim: '#e2b04a', h: 1.0, medal: ['win', 5, '5 coups gagnants'] }
 ];
-const TUTO = [
+const TUTO = [ // cal : ce que la leçon mesure ; vise : la vitesse « type » que le jeu lui prête, pour que le coup réussisse quelle que soit la main
   { key: 'block', n: 2, text: 'Place la raquette sur le cercle', spin: 0, x: [-.3, .35] },
-  { key: 'drive', n: 2, text: 'Balaye vers le haut quand le cercle se ferme', spin: 0, x: [.2, -.2] },
+  { key: 'drive', n: 3, text: 'Balaye vers le haut quand le cercle se ferme', spin: 0, x: [.2, -.2], cal: 'n', vise: 2.2 },
+  { key: 'drive', n: 2, text: 'Maintenant, frappe fort !', spin: 0, x: [-.15, .2], cal: 'f', vise: 2.9 },
   { key: 'side', n: 2, text: 'Balaye en diagonale pour viser un coin', spin: 0, x: [0, .1] },
   { key: 'lift', n: 2, text: 'Traînée bleue : balle coupée. Balaye franchement vers le haut', spin: -.8, x: [.1, -.25] },
-  { key: 'chop', n: 2, text: 'Balaye doucement vers le bas : la balle meurt derrière le filet', spin: 0, x: [-.1, .2] }
+  { key: 'chop', n: 2, text: 'Tranche franchement vers le bas', spin: 0, x: [.15, -.1], cal: 'c', vise: 3.7 },
+  { key: 'chop', n: 3, text: 'Encore vers le bas, mais tout doucement', spin: 0, x: [-.1, .2], cal: 'd', vise: 1.4 },
+  { key: 'drop', n: 2, text: 'À toi : fais mourir la balle dans la zone dorée', spin: 0, x: [.1, -.15] }
 ];
+// ===== RÉGLAGE : la main du joueur, mesurée pendant l'entraînement =====
+const mediane = a => { const b = [...a].sort((x, y) => x - y), n = b.length; return n ? (b[(n - 1) >> 1] + b[n >> 1]) / 2 : 0; };
+function reglage(m, gs) { // m : vitesses relevées (largeurs/s) et décalages (s de jeu) ; rien d'inventé : une mesure absente laisse le réglage d'origine
+  const r = {}; if (m.n.length && m.f.length) { r.n = clamp(mediane(m.n), .9, 6); r.f = clamp(mediane(m.f), r.n * 1.35, 13); }
+  if (m.d.length && m.c.length) { r.d = clamp(mediane(m.d), .35, 6); r.c = clamp(mediane(m.c), r.d * 1.7, 13); }
+  r.ms = m.tau.length >= 4 ? Math.round(clamp(mediane(m.tau) / gs * 850, -60, 60)) : 0; return r;
+}
+const parPaliers = (s, P) => { let a = [0, 0]; for (const p of P) { if (s <= p[0]) return a[1] + (s - a[0]) * (p[1] - a[1]) / (p[0] - a[0]); a = p; } return a[1] * s / a[0]; };
+function normal(g, r) { // vitesse mesurée -> vitesse type du moteur, le sens du geste ne change pas
+  if (!r || !g.s) return g; const bas = g.y < -.35 * g.s; if (bas ? !r.d : !r.n) return g;
+  const s = parPaliers(g.s, bas ? [[r.d, 1.4], [Math.sqrt(r.d * r.c), CFG.dropS], [r.c, 3.7]] : [[r.n, 2.2], [r.f, 3.9]]), k = s / g.s; return { x: g.x * k, y: g.y * k, s };
+}
 // ===== RAQUETTE : des compromis, chaque pièce donne et reprend =====  v vitesse, c contrôle, e effet, t toucher
 const GEAR = {
   bois: [
@@ -250,6 +265,7 @@ function solveServe(p, tx, tz, speed, sp) {
 }
 function firstZ(path, z, dir, t0) { for (let i = Math.ceil(t0 / CFG.DT); i < path.n; i++) if (path.P[i * 3 + 2] * dir >= z) return i * CFG.DT; return 9; }
 
+const ZONE = .62; // amortie réussie : premier rebond à moins de 62 cm du filet
 const FIN = .50; // un coup gagnant adverse laisse deux fois moins de temps
 
 const plat = g => Math.abs(g.y) < .5 * Math.abs(g.x); // le doigt court sur le côté : il rejoint la balle, il ne frappe pas
@@ -265,7 +281,7 @@ class Game {
     this.mode = 'match'; this.tier = tier | 0; const c0 = OPPS[i]; const k = Math.min(5, this.tier); const cb = this.tier ? { ...c0, ...GOLD[c0.id].set } : c0; this.cfg = this.tier ? { ...cb, gs: cb.gs + .01 + .02 * k + (cb.gsx || 0), read: Math.min(1, c0.read + .15 * k), speed: cb.speed + .06 * k, pow: Math.min(1, cb.pow + .05 * k), pun: cb.pun + .05 * k, tol: c0.tol - .02 * k, err: c0.err * .85 } : c0; this.oi = i; this.score = [0, 0]; this.first = first ?? 0;
     this.stats = { rally: 0, perfect: 0, smash: 0, cut: 0, wrong: 0, win: 0, lift: 0, hits: 0, faults: {}, points: 0 }; this.opp.x = 0; this.opp.z = this.cfg.bz; this.hist = []; this.guess = null; this.nextPoint();
   }
-  startTuto() { this.mode = 'tuto'; this.cfg = { ...OPPS[0], id: 'robot', name: 'Le lance-balles', gs: .62, tol: 1.1 }; this.try = 0; this.opp.x = 0; this.opp.z = -1.85; this.score = [0, 0]; this.step = 0; this.ok = 0; this.stats = { rally: 0, perfect: 0, smash: 0, cut: 0, wrong: 0, win: 0, lift: 0, hits: 0, faults: {}, points: 0 }; this.emit('tuto', { step: 0, ok: 0 }); this.nextPoint(); }
+  startTuto() { this.mode = 'tuto'; this.cfg = { ...OPPS[0], id: 'robot', name: 'Le lance-balles', gs: .62, tol: 1.1 }; this.try = 0; this.opp.x = 0; this.opp.z = -1.85; this.score = [0, 0]; this.step = 0; this.ok = 0; this.stats = { rally: 0, perfect: 0, smash: 0, cut: 0, wrong: 0, win: 0, lift: 0, hits: 0, faults: {}, points: 0 }; this.cal = null; this.mes = { n: [], f: [], c: [], d: [], tau: [] }; this.emit('tuto', { step: 0, ok: 0 }); this.nextPoint(); }
   server() { const n = this.score[0] + this.score[1], d = Math.min(...this.score) >= CFG.target - 1; return (this.first + (d ? n : n >> 1)) % 2; }
   nextPoint() {
     this.guess = null; this.blk = 0; this.dc = 0; this.rally = 0; this.path = null; this.plan = null; this.trail0 = 0; this.wait = null; this.pend = null; this.buf = null; this.slow = 1; { const q = this.mode === 'match' && this.hist ? this.predict() : null; this.oppGoal = { x: q && q.habit ? q.x * .35 * q.k * this.cfg.read : 0, z: this.cfg.bz }; }
@@ -277,6 +293,7 @@ class Game {
   handBall() { return this.mode === 'tuto' ? { x: 0, y: 1.05, z: -1.45 } : { x: this.opp.x + .1, y: 1.05, z: this.opp.z + .38 }; }
   // --- raquette : le doigt ---
   input(x, y, ms, down = true) { const r = this.r; if (down && !r.down) { this.tr.length = 0; r.x = r.px = x; r.y = r.py = y; } if (!down) { r.down = false; r.up = this.now; return; } r.down = true; r.x = x; r.y = y; this.tr.push([ms, x, y]); if (this.tr.length > 40) this.tr.shift(); }
+  doux() { return .45 * clamp(this.cal && this.cal.d ? this.cal.d / 1.4 : 1, .5, 1); } // sous cette vitesse, la raquette est posée
   gesture(ms, win = 75) { // vitesse récente, largeurs/s, y vers le haut
     const a = this.tr; let l = a.length - 1; if (l < 1 || ms - a[l][0] > 70 + (this.fdt || 20) * 1.5) return { x: 0, y: 0, s: 0 };
     let i = l; while (i > 0 && a[l][0] - a[i - 1][0] <= win) i--; if (i === l) i = l - 1; const dt = Math.max(a[l][0] - a[i][0], 12) / 1000;
@@ -290,7 +307,7 @@ class Game {
       const g = this.gesture(ms), p = this.pend; if (g.s > CFG.swipe && p.g.s < CFG.swipe * .75 && !p.serve) p.tau += (ms - p.ms) / 1000 * this.cfg.gs + .03; if ((g.s > p.g.s && !(plat(g) && !plat(p.g))) || (g.y > CFG.swipe && p.g.y < 0) || (!p.serve && plat(p.g) && !plat(g) && (g.s > CFG.swipe * .75 || (g.s > .45 && g.y < -.75 * g.s)))) p.g = g;
       if (p.g.y < -.35 * p.g.s && p.g.s > CFG.swipe * .75 && !p.serve) { const b = this.ball, f = 1 - Math.exp(-dt * 26); if (b.z > 1.5) b.z += (1.5 - b.z) * f; if (b.y < .90) b.y += (.90 - b.y) * f; }
       r.px = r.x; r.py = r.y; this.moveOpp(dt * .3);
-      if (ms - p.ms >= (p.g.y < -.35 * p.g.s && p.g.s > CFG.swipe && !p.serve ? 115 : CFG.hitstop)) { this.pend = null; p.serve ? this.fireServe(p.g) : this.firePlayer(p); } return;
+      if (ms - p.ms >= (p.g.y < -.35 * p.g.s && p.g.s > this.doux() * 1.6 && !p.serve ? 115 : CFG.hitstop)) { this.pend = null; p.serve ? this.fireServe(p.g) : this.firePlayer(p); } return;
     }
     let sc = this.cfg.gs * (1 + Math.min(.16, this.rally * .012)); this.slow = 1;
     if (this.state === 'point') this.slow = this.ptSlow || 1;
@@ -320,7 +337,7 @@ class Game {
     if (this.fault && this.t >= this.fault.t) return this.endPoint(this.fault.mine || this.by === 0 ? 1 : 0, this.fault.why);
     if (this.by === 0) { const p = this.plan; if (p && this.t >= p.tc) { if (p.kind === 'hit') return this.fireOpp(p); if (this.t >= p.tEnd) return this.endPoint(0, p.kind === 'whiff' ? 'whiff' : 'winner'); } return; }
     // à moi de jouer
-    const w = this.wait; if (!w) return; const tau = this.t - w.tc, tol = this.cfg.tol, early = CFG.early * Math.max(.92, tol);
+    const w = this.wait; if (!w) return; const tau = this.t - w.tc - (this.cal ? this.cal.ms / 1000 * this.cfg.gs : 0), tol = this.cfg.tol, early = CFG.early * Math.max(.92, tol);
     if (tau < -early - .10) return;
     const p = project(this.ball.x, this.ball.y, this.ball.z, this.aspect), pi = project(w.p.x, w.p.y, w.p.z, this.aspect);
     const d = this.segDist(ax, ay, bx, by, p), di = this.segDist(ax, ay, bx, by, pi), near = Math.min(d, di), g = this.gesture(ms), wide = this.wideK(p.x), R = CFG.hitR * Math.max(.88, tol) * (1 + .75 * wide);
@@ -330,7 +347,7 @@ class Game {
     }
     if (this.buf && (ms - this.buf.ms > 420 || (near < R * .5 && g.s < .6) || (g.y < -.35 * g.s && g.s > .4))) this.buf = null; // le doigt s'est posé sur la balle : il bloque
     if (this.buf && tau >= .05) return this.contact(-.1, this.buf.g, bx, by, p, ms); // il n'a rien refait : frappe trop tôt
-    if (this.held() && tau >= 0 && g.s > .45 && g.y < -.75 * g.s && near < R * .8 && this.fromAbove(ms, p.y, 300, .06)) return this.contact(tau, g, bx, by, p, ms); // descente douce : amortie
+    if (this.held() && tau >= 0 && g.s > this.doux() && g.y < -.75 * g.s && near < R * .8 && this.fromAbove(ms, p.y, 300, .06)) return this.contact(tau, g, bx, by, p, ms); // descente douce : amortie
     if (this.held() && tau >= (g.s > .35 ? .07 : .045) && near < R * (tau < .12 ? .5 : 1)) return this.contact(tau, g, bx, by, p, ms);
     if (tau > (this.fin && this.mode === 'match' ? .06 : CFG.late * Math.max(.92, tol)) || this.t > w.tMax) { this.wait = null; this.fault = { mine: true, t: Math.max(this.t, w.tEnd), why: this.r.down ? 'missed' : 'nofinger' }; }
   }
@@ -357,12 +374,14 @@ class Game {
   }
   // --- mes coups ---
   fireServe(g) {
+    g = normal(g, this.cal);
     const s = clamp((g.s - .8) / 3.4, 0, 1), a = Math.atan2(g.x, Math.abs(g.y) + 1e-6), up = g.y > 0, sp = { t: up ? .15 + .5 * s : -.7, s: clamp(g.x / 4, -.6, .6) };
     this.isServe = true; const tx = clamp(Math.sin(a) * .8 + this.g() * .04, -.6, .6), p = { ...this.ball }, v = solveServe(p, tx, up ? -1.0 : -.62, lerp(3.6, 5.2, s), sp);
     this.planOpp(this.launch(0, p, v, sp), .2 + s * .3, sp, null); this.isServe = false; this.rally = 1; this.stats.hits++; this.emit('hit', { by: 0, p: s, sp, q: 'service', pos: p });
   }
   firePlayer(o) {
-    const { g, tau, w } = o, inc = this.spinIn, b = { ...this.ball }, A = Math.abs(tau), { v: gv, c: gc, e: ge, t: gt } = this.gear, qt = 1.05 * this.cfg.tol * (1 + (gc > 0 ? .06 : .075) * gc), side = g.s > .1 ? Math.abs(o.dx * -g.y - o.dy * g.x) / g.s / (1 + .3 * (o.wide || 0)) : 0, edge = g.s >= CFG.swipe * .75 && side > .062 * qt, q = plat(g) || g.s < CFG.swipe * .75 ? (A < .11 ? 1 : 0) : A < .025 * qt && side < .042 * qt ? 2 : A < .062 * qt * (g.y < -.35 * g.s ? 1.5 * (1 + .12 * gt) : 1) ? 1 : 0;
+    const L = this.mode === 'tuto' && TUTO[this.step], brut = o.g, sens = L && L.cal && (L.key === 'chop' ? brut.y < -.35 * brut.s : brut.y > 0) && brut.s > .3, g = sens ? { x: brut.x * L.vise / brut.s, y: brut.y * L.vise / brut.s, s: L.vise } : normal(brut, this.cal);
+    const { tau, w } = o, inc = this.spinIn, b = { ...this.ball }, A = Math.abs(tau), { v: gv, c: gc, e: ge, t: gt } = this.gear, qt = 1.05 * this.cfg.tol * (1 + (gc > 0 ? .06 : .075) * gc), side = g.s > .1 ? Math.abs(o.dx * -g.y - o.dy * g.x) / g.s / (1 + .3 * (o.wide || 0)) : 0, edge = g.s >= CFG.swipe * .75 && side > .062 * qt, q = plat(g) || g.s < CFG.swipe * .75 ? (A < .11 ? 1 : 0) : A < .025 * qt && side < .042 * qt ? 2 : A < .062 * qt * (g.y < -.35 * g.s ? 1.5 * (1 + .12 * gt) : 1) ? 1 : 0;
     const rush = (this.inP || 0) > .62; let panic = 0, soft = false, drop = false, popped = false, p, sp, tx, d, T, clear = .05, kind, aim = null, kill = false, soin = 0; const s = g.s;
     if (plat(g) || (s < CFG.swipe * .75 && !(s > .45 && g.y < -.75 * s))) { kind = 'block'; p = .12; sp = { t: clamp(.15 + inc.t * -.15, -.2, .3), s: 0 }; tx = clamp(o.off * 2.4, -.35, .35) + this.g() * .12; d = .86; T = .44; clear = .04; }
     else {
@@ -396,10 +415,18 @@ class Game {
     this.tip = whyTip; this.rally++; this.stats.hits++; this.stats.rally = Math.max(this.stats.rally, this.rally); if (kind === 'chop' && !this.fault) this.stats.cut++; if (q === 2) this.stats.perfect++;
     this.last = { tx, drop, soft: kind === 'block' || (kind === 'chop' && popped) || (kind === 'drive' && p < .3 && clear > .1), kind, smash, high, q, net, aim, kill, soin, popped };
     this.planOpp(this.launch(0, b, v, sp), p + (smash ? .25 : 0) + (kind === 'drive' ? .05 * gv : 0), sp, inc);
-    if (this.mode === 'tuto') this.tutoHit(kind, g, tx);
+    if (this.mode === 'tuto') this.tutoHit(kind, g, tx, brut, tau, q);
     this.emit('hit', { by: 0, p, sp, q, kind, smash, pos: b, tau, soft, edge, drop, popped, soin, vite: (this.inP || 0) > .62 });
   }
-  tutoHit(kind, g, tx) { const s = TUTO[this.step]; if (!s) return; const good = !this.fault && (s.key === 'block' || (s.key === 'chop' ? kind === 'chop' && this.last.drop && !this.last.popped : kind === 'drive' && (s.key !== 'side' || Math.abs(tx) > .3))); this.try = (this.try || 0) + 1; if (good) this.ok++; this.emit('tuto', { step: this.step, ok: this.ok, good }); if (this.ok >= s.n || this.try >= 7) { this.try = 0; this.step++; this.ok = 0; this.stepUp = true; } }
+  tutoHit(kind, g, tx, brut, tau, q) {
+    const s = TUTO[this.step]; if (!s) return; const M = this.mes; let trop = false, z = null;
+    let good = !this.fault && (s.key === 'block' || (s.key === 'chop' || s.key === 'drop' ? kind === 'chop' : kind === 'drive' && (s.key !== 'side' || Math.abs(tx) > .3)));
+    if (s.key === 'drop') { const e = this.path.ev.find(e => e.type === 'table'); z = e && e.side < 0 ? -e.z : null; good = good && this.last.drop && z !== null && z <= ZONE; }
+    if (s.cal === 'd' && good && M.c.length && brut.s > mediane(M.c) * .7) { good = false; trop = true; }
+    if (s.cal && good) M[s.cal].push(brut.s); if (kind === 'drive' && !plat(brut) && Math.abs(tau) < .1) M.tau.push(tau);
+    this.try = (this.try || 0) + 1; if (good) this.ok++; this.emit('tuto', { step: this.step, ok: this.ok, good, trop, z });
+    if (this.ok >= s.n || this.try >= 7) { this.try = 0; this.step++; this.ok = 0; this.stepUp = true; const t = TUTO[this.step]; if (t && t.key === 'drop') { this.cal = reglage(M, this.cfg.gs); this.emit('regle', this.cal); } }
+  }
   // --- l'adversaire : il décide dès ma frappe s'il peut y être ---
   planOpp(w, pw, sp, inc) {
     const c = this.cfg, o = this.opp; if (!w) { this.oppGoal = { x: o.x, z: c.bz }; return; }
@@ -672,11 +699,12 @@ function buildMine() { const e = eq(), c = (COLORS[e.col] || COLORS[0])[0], b = 
 buildMine();
 const ringG = new THREE.RingGeometry(.088, .102, 48), rM = c => new THREE.MeshBasicMaterial({ color: c, transparent: true, depthTest: false, depthWrite: false, side: 2, fog: false, toneMapped: false });
 const ringA = mesh(ringG, rM('#f3ead8'), 0, 0, 0, S, false), ringB = mesh(new THREE.RingGeometry(.094, .102, 48), rM('#f3ead8'), 0, 0, 0, S, false); ringA.renderOrder = ringB.renderOrder = 5; ringA.visible = ringB.visible = false;
+const zone = new THREE.Mesh(new THREE.PlaneGeometry(TB.W * 2, ZONE - .02), new THREE.MeshBasicMaterial({ color: '#e9b64c', transparent: true, opacity: .34, depthWrite: false, toneMapped: false })); zone.rotation.x = -Math.PI / 2; zone.position.set(0, TB.H + .004, -(ZONE + .02) / 2); zone.visible = false; S.add(zone);
 const PN = 70, pG = new THREE.BufferGeometry(), pP = new Float32Array(PN * 3).fill(-9), pV = [...Array(PN)].map(() => ({ x: 0, y: 0, z: 0, l: 0 })); pG.setAttribute('position', new THREE.BufferAttribute(pP, 3)); const parts = new THREE.Points(pG, new THREE.PointsMaterial({ color: '#ffd89a', size: .022, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); parts.frustumCulled = false; S.add(parts); let pi = 0;
 function burst(p, n, sp) { for (let i = 0; i < n; i++) { const k = pi++ % PN, v = pV[k], a = Math.random() * 6.28, u = Math.random() * 2 - 1, s = sp * (.4 + Math.random()), c = Math.sqrt(1 - u * u); pP[k * 3] = p.x; pP[k * 3 + 1] = p.y; pP[k * 3 + 2] = p.z; v.x = Math.cos(a) * c * s; v.y = u * s + .5; v.z = Math.sin(a) * c * s; v.l = .35 + Math.random() * .25; } }
 
 // ===== JEU : liaison moteur, rendu, interface =====
-let scr = 'home', sel = Math.min(sv.sel | 0, OPPS.length - 1), foe = null, shake = 0, camK = 0, flash = 0, pausedAt = 0, t0 = 0, hintT = 0, lastFace = { x: 0, y: 0 }, coach = {};
+let scr = 'home', sel = Math.min(sv.sel | 0, OPPS.length - 1), foe = null, shake = 0, camK = 0, vueK = 0, flash = 0, pausedAt = 0, t0 = 0, hintT = 0, lastFace = { x: 0, y: 0 }, coach = {};
 const G = new Duel({ emit: onEv, send: m => netSend(m) });
 const foeName = () => G.mode === 'duel' ? duo.name : G.mode === 'tuto' ? 'Le lance-balles' : OPPS[G.oi].name;
 const txt = (e, s) => { e.textContent = s; };
@@ -714,8 +742,9 @@ function onEv(k, d) {
     else { const kill = d.why === 'missed' && G.inP > .6; if (d.fin === 'contre') { msg('Contré !', !d.side ? `${foeName()} attendait ton amortie` : d.alt ? `Gauche, droite… ${foeName()} a compris ton rythme` : `${foeName()} attendait ta balle à ${d.side < 0 ? 'gauche' : 'droite'}`, 1.6, '#ff8f78'); tally.lu = (tally.lu || 0) + 1; } else if (d.fin === 'smash') { msg('Smash adverse', 'Tu étais débordé, ta balle est montée', 1.6, '#ff8f78'); tally.flood = (tally.flood || 0) + 1; } else msg(kill ? 'Trop rapide !' : d.tip === 'flood' ? 'Débordé' : WHY[d.why] || 'Point adverse', kill ? (causeKill()) : TIP[d.tip] || TIP[d.why] || '', 1.4, '#ff8f78'); SFX.ooh(); SFX.crowd(.25); foe.mood = 1; }
     if (d.who === 1) { const c = d.tip === 'passive' ? 'passif' : d.tip === 'flood' ? 'flood' : d.tip === 'force' ? 'force' : d.tip === 'early' ? 'tot' : d.tip === 'late' ? 'tard' : d.why; if (CONSEIL[c]) tally[c] = (tally[c] || 0) + 1; } track('point', { o: G.cfg.id, who: d.who, why: d.why, tip: d.tip, r: d.rally });
   }
-  else if (k === 'tuto') { const s = TUTO[d.step]; if (s) { txt($('#ral'), `Geste ${d.step + 1} sur ${TUTO.length}`); $('#ral').classList.add('on'); hint(s.text, `${Math.min(d.ok, s.n)} / ${s.n}`); if (d.good) SFX.ok(); } }
-  else if (k === 'tutoend') { sv.tuto = true; track('tuto', { s: Math.round((performance.now() - t0) / 1000) }); hint(''); $('#ral').classList.remove('on'); msg('Tous les gestes !', 'Choisis ton adversaire', 1.6, '#e9b64c'); SFX.crowd(.8); setTimeout(() => { if (scr === 'play' && G.mode === 'tuto') home(); }, 1700); }
+  else if (k === 'tuto') { const s = TUTO[d.step]; if (s) { txt($('#ral'), `Geste ${d.step + 1} sur ${TUTO.length}`); $('#ral').classList.add('on'); hint(s.text, `${Math.min(d.ok, s.n)} / ${s.n}`); if (d.good) SFX.ok(); if (d.trop) { hint('Plus doucement', 'Comme si tu retenais la balle'); } if (d.z) setTimeout(() => quick(Math.round(d.z * 100) + ' cm du filet', d.good ? '#e9b64c' : '#d8c7ad', { x: -.3, y: 1.1, z: -.3 }), 420); } }
+  else if (k === 'regle') { sv.cal = d; save(); track('regle', d); }
+  else if (k === 'tutoend') { sv.tuto = true; track('tuto', { s: Math.round((performance.now() - t0) / 1000) }); hint(''); $('#ral').classList.remove('on'); { const m = sv.cal ? sv.cal.ms : 0; msg('Réglé à ta main', Math.abs(m) >= 12 ? `Tu frappais un peu ${m > 0 ? 'tard' : 'tôt'} : c’est corrigé` : 'Force, amortie et timing suivent tes gestes', 2.1, '#e9b64c'); } SFX.crowd(.8); setTimeout(() => { if (scr === 'play' && G.mode === 'tuto') home(); }, 2300); }
   else if (k === 'end') setTimeout(() => { if (scr === 'play') G.mode === 'duel' ? duelEnd(d) : endScreen(d); }, 500);
 }
 function coachHit(d) { // une aide courte, les 3 premières fois seulement
@@ -734,10 +763,10 @@ function gear() { show('gear'); const e = eq(), sum = gearSum(e); txt($('#pcs'),
     b.className = (on ? 'on ' : '') + (ok ? '' : 'lk'); const t = document.createElement('strong'); t.textContent = p.name; const d = document.createElement('span'); d.textContent = ok || !p.from ? p.txt || '' : `Bats ${nameOf(p.from)} pour l’obtenir`; const r = document.createElement('em'); r.textContent = on ? 'Montée' : ok ? 'Monter' : p.price ? p.price + ' jetons' : 'À gagner'; if (tab === 'col') { const c = document.createElement('u'); c.style.background = p.col; b.append(c); }
     b.append(t, d, r); if (p.m) { const m = document.createElement('small'); m.textContent = STAT.filter(([k]) => p.m[k]).map(([k, n]) => `${n} ${p.m[k] > 0 ? '+' : '−'}${Math.abs(p.m[k])}`).join(', ') || 'Neutre'; d.after(m); }
     b.onclick = () => { if (!ok) { if (!can) { r.textContent = p.price ? `Il manque ${p.price - (sv.pcs | 0)}` : 'À gagner'; return; } sv.pcs -= p.price; (sv.own = sv.own || []).push(p.key || p.id); SFX.ok(); } audio(); e[tab] = p.id; save(); buildMine(); track('raquette', { ...e }); tone(620, .12, .08, 0, 'triangle'); gear(); }; L.append(b); }); }
-function home() { G.state = 'idle'; if (duo.on) duoLeave(); G.mode = 'match'; show('home'); const o = OPPS[sel]; if (!foe || foe.o !== o) setFoe(sel); foe.mood = 0; foe.sw = null; G.opp.x = 0; G.opp.z = -1.85; G.cfg = OPPS[sel]; decor(); txt($('#nm'), o.name); txt($('#nk'), sv.tier ? info(sel).nick + ', ' + circ(sv.tier).toLowerCase() : o.nick); { const M = maxT(); $('#ti').hidden = !M; txt($('#ti'), circ((sv.tier | 0) >= M ? 0 : (sv.tier | 0) + 1)); } { const neuf = !sv.tuto && !Object.keys(sv.med).length; txt($('#tip'), neuf ? 'Première fois ? L’entraînement montre les cinq gestes.' : info(sel).tip); $('#tu').classList.toggle('cue', neuf); } medals($('#md'), sel); $('#pv').disabled = sel === 0; $('#nx').disabled = sel === OPPS.length - 1; const g = $('#go'); g.disabled = !open(sel); txt(g, open(sel) ? 'Jouer' : `Bats d’abord ${OPPS[sel - 1].name}`); sv.sel = sel; save(); }
+function home() { G.state = 'idle'; if (duo.on) duoLeave(); G.mode = 'match'; show('home'); const o = OPPS[sel]; if (!foe || foe.o !== o) setFoe(sel); foe.mood = 0; foe.sw = null; G.opp.x = 0; G.opp.z = -1.85; G.cfg = OPPS[sel]; decor(); txt($('#nm'), o.name); txt($('#nk'), sv.tier ? info(sel).nick + ', ' + circ(sv.tier).toLowerCase() : o.nick); { const M = maxT(); $('#ti').hidden = !M; txt($('#ti'), circ((sv.tier | 0) >= M ? 0 : (sv.tier | 0) + 1)); } { const neuf = !sv.tuto && !Object.keys(sv.med).length; txt($('#tip'), neuf ? 'Première fois ? L’entraînement montre les gestes et se règle à ta main.' : !sv.cal ? 'Nouveau : l’entraînement règle le jeu à ta main.' : info(sel).tip); $('#tu').classList.toggle('cue', neuf || !sv.cal); } medals($('#md'), sel); $('#pv').disabled = sel === 0; $('#nx').disabled = sel === OPPS.length - 1; const g = $('#go'); g.disabled = !open(sel); txt(g, open(sel) ? 'Jouer' : `Bats d’abord ${OPPS[sel - 1].name}`); sv.sel = sel; save(); }
 function decor() { const g = (sv.tier | 0) > 0; floor.material.color.set(g ? '#142a42' : '#5e1a11'); rimB.color.set(g ? '#ffcf6b' : '#ffb27a'); }
 function prep(i) { audio(); decor(); $('#q').classList.remove('in'); for (const e of ['#s0', '#s1']) $(e).classList.remove('pop'); sel = i; if (!foe || foe.o !== OPPS[i]) setFoe(i); show('play'); t0 = performance.now(); hint(''); $('#msg').classList.remove('in'); $('#ral').classList.remove('on'); txt($('#on'), OPPS[i].name); $('#hud').classList.remove('tu'); }
-function startMatch(i) { raz(); G.gear = gearSum(eq()); prep(i); sv.first = 1 - (sv.first | 0); G.start(i, sv.first ? 1 : 0, sv.tier | 0); scoreUI(); track('debut', { o: OPPS[i].id }); }
+function startMatch(i) { raz(); G.cal = sv.cal || null; G.gear = gearSum(eq()); prep(i); sv.first = 1 - (sv.first | 0); G.start(i, sv.first ? 1 : 0, sv.tier | 0); scoreUI(); track('debut', { o: OPPS[i].id }); }
 // --- revue de match : panneau posé sur l'écran de fin (l'écran reste « end », la revanche à deux continue de vivre dessous)
 let rev = null, revT = 0, revJoue = () => { };
 function revPrete(nom) { // au coup de sifflet : bilan de l'objectif précédent, puis le suivant
@@ -807,7 +836,7 @@ function netPeers(ps) {
   if (duo.inv && !L.some(p => p.peer === duo.inv)) { duo.inv = null; netPut(); } duoUI();
 }
 function duoStart(gm) { // le plus petit identifiant sert en premier, puis on alterne à chaque revanche
-  duo.gm = gm; duo.rv = 0; duo.want = false; duo.msg = null; duo.playing = true; duo.lost = 0; duo.pz = false; audio(); SFX.armed(); STYLE.duo.c = duo.fc; STYLE.duo.wd = duo.wd; if (foe) foe.dispose(); foe = new Player(DUEL); decor(); $('#e1').disabled = false; $('#q').classList.remove('in'); $('#msg').classList.remove('in'); $('#ral').classList.remove('on'); for (const e of ['#s0', '#s1']) $(e).classList.remove('pop'); raz(); t0 = performance.now(); hint(''); $('#hud').classList.remove('tu'); txt($('#on'), duo.name); G.gear = gearSum(eq()); show('play');
+  duo.gm = gm; duo.rv = 0; duo.want = false; duo.msg = null; duo.playing = true; duo.lost = 0; duo.pz = false; audio(); SFX.armed(); STYLE.duo.c = duo.fc; STYLE.duo.wd = duo.wd; if (foe) foe.dispose(); foe = new Player(DUEL); decor(); $('#e1').disabled = false; $('#q').classList.remove('in'); $('#msg').classList.remove('in'); $('#ral').classList.remove('on'); for (const e of ['#s0', '#s1']) $(e).classList.remove('pop'); raz(); G.cal = sv.cal || null; t0 = performance.now(); hint(''); $('#hud').classList.remove('tu'); txt($('#on'), duo.name); G.gear = gearSum(eq()); show('play');
   const low = String(duo.me) < String(duo.peer); G.startDuel((low ? 0 : 1) ^ ((gm - 1) % 2)); scoreUI(); netPut(); msg(duo.name, G.server() === 0 ? 'Tu sers en premier' : 'Son service', 1.6); track('duel', { gm }); }
 function duelEnd(d) { duo.playing = false; show('end'); const e = $('#end'), st = d.stats; txt(e.querySelector('h2'), d.win ? 'Victoire' : 'Défaite'); txt(e.querySelector('.sc'), `Toi ${d.score[0]} – ${d.score[1]} ${duo.name}`); $('#adv').hidden = true; $('#gain').textContent = ''; e.querySelector('.st').innerHTML = [[st.rally, 'plus long échange'], [st.win, 'coups gagnants'], [st.perfect, 'frappes parfaites']].map(a => `<span><b>${a[0]}</b>${a[1]}</span>`).join(''); e.querySelector('.med').textContent = ''; revPrete(duo.name); revJoue = () => $('#e1').click(); txt($('#e1'), duo.want ? 'Accepter la revanche' : 'Revanche'); $('#e1').disabled = false; $('#e1').onclick = () => { duo.rv = duo.gm + 1; netPut(); if (duo.want) duoStart(duo.gm + 1); else { txt($('#e1'), `En attente de ${duo.name}`); $('#e1').disabled = true; } }; txt($('#e2'), 'Quitter'); $('#e2').onclick = home; foe.mood = d.win ? -1 : 1; SFX.crowd(d.win ? 1.3 : .4); track('finduel', { win: d.win, sc: d.score.join('-'), rtt: Math.round(G.rtt) }); }
 function duoLeave() { duo.on = duo.playing = false; duo.inv = duo.peer = duo.msg = null; duo.gm = duo.rv = 0; duo.pz = false; duo.away = false; netPut(); if (P2P && duo.room) { duo.room.close(); duo.room = null; duo.list = []; if (location.hash) history.replaceState(null, '', location.pathname); } }
@@ -858,12 +887,16 @@ function step(dt, now) {
   // caméra
   if (scr === 'gear' || scr === 'duo') hero.rotation.set(-.06, Math.sin(now / 1000 * .8) * .8, -.32, 'YXZ');
   camK += ((scr === 'home' || scr === 'gear' || scr === 'duo' ? 0 : scr === 'end' ? .35 : 1) - camK) * Math.min(1, dt * 4); const k = camK * camK * (3 - 2 * camK), th = now / 1000;
+  { // l'amortie se regarde d'en haut : la caméra monte le temps que la balle meure, puis redescend avant que je rejoue
+    const am = play && G.by === 0 && G.last && G.last.drop && !G.last.popped && (G.state === 'rally' || G.state === 'point') && !G.pend, zn = play && G.mode === 'tuto' && G.state === 'oppserve' && TUTO[G.step] && TUTO[G.step].key === 'drop' && G.t < G.tServe - .3;
+    vueK += ((am || zn ? 1 : 0) - vueK) * Math.min(1, dt * (am ? 6.5 : zn ? 5 : 10)); if (vueK < .002) vueK = 0; }
   shake *= Math.exp(-dt * 11); const sx = (Math.random() - .5) * shake, sy = (Math.random() - .5) * shake;
-  cam.position.set(lerp(.32 + Math.sin(th * .25) * .12, CAM.x, k) + sx, lerp(1.42, CAM.y, k) + sy, lerp(.95, CAM.z, k)); A.set(lerp(0, 0, k) + sx, lerp(.98, CAM.ty, k), lerp(-1.85, CAM.tz, k)); cam.lookAt(A);
+  cam.position.set(lerp(.32 + Math.sin(th * .25) * .12, CAM.x, k) + sx, lerp(1.42, CAM.y, k) + sy, lerp(.95, CAM.z, k)); A.set(lerp(0, 0, k) + sx, lerp(.98, CAM.ty, k), lerp(-1.85, CAM.tz, k)); if (vueK) { cam.position.y += 1.75 * vueK; cam.position.z -= 1.3 * vueK; A.y -= .15 * vueK; A.z -= .35 * vueK; } cam.lookAt(A);
   // adversaire
   const inPath = G.path && G.by === 0, b = G.ball, on = scr === 'play' || scr === 'pause', rt = G.state === 'oppserve' ? G.t : inPath ? G.t : 99;
   if (foe) { if (foe.sw && G.by === 1 && G.state === 'rally' && !foe.sw.rel) { foe.sw.rel = 1; foe.sw.tc = 0; } foe.update(sdt, G.opp.x, G.opp.z, { at: G.mode === 'duel' && on ? { x: G.opp.x, y: G.opp.y || 1 } : null, menu: !on && (scr === 'home' || scr === 'gear' || scr === 'duo'), rt: foe.sw && foe.sw.rel ? G.t : rt, ended: G.state === 'point', look: on ? b : cam.position, toss: G.state === 'oppserve' && G.tServe - G.t > .45 ? b : null }); }
   // balle, ombre, traînée
+  zone.visible = scr === 'play' && G.mode === 'tuto' && !!TUTO[G.step] && TUTO[G.step].key === 'drop'; if (zone.visible) zone.material.opacity = .56 + .12 * Math.sin(now / 260);
   ball.visible = blob.visible = on && b.y > -1; ball.position.set(b.x, b.y, b.z); const onT = Math.abs(b.x) < TB.W && Math.abs(b.z) < TB.L && b.y > TB.H - .02, gy = onT ? TB.H : 0, hgt = Math.max(0, b.y - gy); blob.position.set(b.x, gy + .006, b.z); blob.scale.setScalar(.7 + hgt * 1.1); blob.material.opacity = Math.max(.12, .95 - hgt * .8);
   trail.visible = on && !!G.path && G.t > .01 && G.state !== 'myserve' && G.state !== 'oppserve'; if (trail.visible) { const c = spinCol(G.spinIn), len = (.10 + (G.by === 0 && G.last && G.last.smash ? .07 : 0)); for (let i = 0; i < TN; i++) { const t = Math.max(0, G.t - i / TN * len * 1.5); G.path.at(t, tmp); ptv.set(tmp.x, tmp.y, tmp.z); G.path.at(Math.max(0, t - .01), tmp); A.set(ptv.x - tmp.x, ptv.y - tmp.y, ptv.z - tmp.z); B.subVectors(cam.position, ptv).cross(A).normalize(); if (!isFinite(B.x)) B.set(1, 0, 0); const f = 1 - i / TN, w = .021 * f; tP.set([ptv.x + B.x * w, ptv.y + B.y * w, ptv.z + B.z * w, ptv.x - B.x * w, ptv.y - B.y * w, ptv.z - B.z * w], i * 6); const q = f * f * .85; tC.set([c[0] * q, c[1] * q, c[2] * q, c[0] * q, c[1] * q, c[2] * q], i * 6); } tG.attributes.position.needsUpdate = tG.attributes.color.needsUpdate = true; }
   // ma raquette : sous le doigt, à la profondeur de la balle
@@ -883,7 +916,7 @@ function step(dt, now) {
 }
 function ghost(now, rp, kf) { // main fantôme : montre le geste attendu
   const g = $('#ghost'), s = G.mode === 'tuto' && G.state === 'rally' && G.wait ? TUTO[G.step] : null, serv = G.state === 'myserve' && (sv.nServe | 0) < 3; if (scr !== 'play' || !rp || !(s || serv)) { g.style.opacity = 0; return; }
-  const p = project(rp.x, rp.y, rp.z, G.aspect), w = app.clientWidth; let q = serv ? (now / 1300) % 1 : Math.max(0, Math.min(1, 1 - kf)), dx = 0, dy = OFF + .05; const e = serv ? Math.max(0, (q - .3) / .5) : Math.max(0, (q - .82) / .18), m = Math.min(1, e); if (!s || s.key !== 'block') { dy += (.13 - m * .42) * (s && s.key === 'chop' ? -1 : 1); if (s && s.key === 'side') dx = (m - .3) * .26 * (G.ok % 2 ? -1 : 1); } g.style.left = (.5 + (p.x + dx - .5) / GAIN) * w + 'px'; g.style.top = (p.y + dy) * w + 'px'; g.style.opacity = serv ? (q > .85 ? 0 : .9) : .85;
+  const p = project(rp.x, rp.y, rp.z, G.aspect), w = app.clientWidth; let q = serv ? (now / 1300) % 1 : Math.max(0, Math.min(1, 1 - kf)), dx = 0, dy = OFF + .05; const e = serv ? Math.max(0, (q - .3) / .5) : Math.max(0, (q - .82) / .18), m = Math.min(1, e); if (!s || s.key !== 'block') { dy += (.13 - m * .42) * (s && (s.key === 'chop' || s.key === 'drop') ? -1 : 1); if (s && s.key === 'side') dx = (m - .3) * .26 * (G.ok % 2 ? -1 : 1); } g.style.left = (.5 + (p.x + dx - .5) / GAIN) * w + 'px'; g.style.top = (p.y + dy) * w + 'px'; g.style.opacity = serv ? (q > .85 ? 0 : .9) : .85;
 }
 // crochets de test
 window.__jeu = { G, sv, etat() { const w = G.wait, a = app.getBoundingClientRect(), P = p => { const q = project(p.x, p.y, p.z, G.aspect); return { x: Math.round(a.left + q.x * a.width), y: Math.round(a.top + q.y * a.width) }; }; return { ecran: scr, phase: G.state, mode: G.mode, adversaire: G.cfg.name, score: G.score, echange: G.rally, balle: P(G.ball), cible: w ? { ...P(w.p), dansMs: Math.round((w.tc - G.t) / (G.cfg.gs * (1 + Math.min(.16, G.rally * .012)) * (G.slow || 1)) * 1000), haute: !!w.high, coupee: G.spinIn.t < -.3 } : null, adversaireX: +G.opp.x.toFixed(2), qualite: qual, imageMs: Math.round(fpsA) }; }, step, R, S, cam };
