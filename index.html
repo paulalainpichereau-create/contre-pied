@@ -121,7 +121,7 @@ const CFG = {
   dropS: 2.7,             // vers le bas, sous cette vitesse : amortie
   buffer: 130,            // geste mémorisé (ms)
   tMin: .36, tSide: .55,  // temps minimal laissé au joueur (s) : au centre, puis en plus vers les bords
-  tHumain: .32, tVif: .24, tSmash: .15, tCourse: .62, // temps réel garanti : réagir, puis courir (s, s par largeur d'écran)
+  tHumain: .32, tVif: .24, tSmash: .20, tCourse: .62, // temps réel garanti : réagir, puis courir (s, s par largeur d'écran)
   allonge: 1.25,          // portée d'une balle prise à bout de bras (x rayon de contact)
   hitstop: 65,            // arrêt à l'impact, pendant lequel le geste est lu (ms)
   zc: 1.55                // profondeur idéale de contact
@@ -133,7 +133,7 @@ const OPPS = [
   { id: 'teo', eq: 0.06, kill: 0.7, contre: 0.6, name: 'Téo', nick: 'Le cogneur', tip: 'Il punit les balles au centre, mais il court mal.', sr: 0, bz: -1.8, read: 0.6, gs: 1.05, fair: 0.82, tol: .92, strict: 1.1, speed: 3.0, pun: 2.0, vs: 1, react: 0.19, err: .035, pow: 1.0, top: .7, back: 0, side: 0, place: .75, smash: .8, skin: '#6b442e', hair: 'flat', hairC: '#15100d', shirt: '#c4432b', trim: '#1b1b1d', h: 1.06, medal: ['smash', 3, '3 smashs gagnants'] },
   { id: 'suri', eq: 0.02, kill: 0.6, contre: 0.9, f: 1, name: 'Suri', nick: 'La magicienne', tip: 'Traînée verte : la balle dévie. Attaque dès qu’elle est haute.', sr: .75, bz: -1.85, read: 1, gs: 1.0, fair: 0.78, tol: .88, strict: 1.1, speed: 3.05, pun: 1.3, vs: 1, react: 0.18, err: .02, pow: 0.7, top: .3, back: .3, side: .85, place: .85, smash: .5, skin: '#a86f4c', hair: 'long', hairC: '#1a1412', shirt: '#dca43a', trim: '#3a2147', h: .95, medal: ['perfect', 12, '12 frappes parfaites'] },
   { id: 'viktor', eq: 0, kill: 0.75, contre: 0.9, name: 'Viktor', nick: 'Le mur', tip: 'Il retient où tu vises, s’y place et te contre. Change de coin.', sr: 1, bz: -1.95, read: 1, gs: 1.0, fair: 0.74, tol: .8, strict: 1.08, speed: 2.9, pun: .85, vs: 2.2, react: 0.18, err: 0.004, pow: 0.6, top: .45, back: .4, side: .15, place: .75, smash: .55, skin: '#e8c3a6', hair: 'bald', hairC: '#c9a66b', shirt: '#394a5e', trim: '#d9d4c7', h: 1.08, medal: ['wrong', 2, '2 points à contre-pied'] },
-  { id: 'iris', eq: 0, kill: 0.9, contre: 0.88, f: 1, name: 'Iris', nick: 'La championne', tip: 'Elle fait tout, vite, et punit tes habitudes. Surprends-la.', sr: 0.95, bz: -1.85, read: 1, gs: 1.08, fair: 0.72, tol: .8, strict: .95, speed: 3.4, pun: .85, vs: 1.2, react: 0.165, err: 0.006, pow: 0.9, top: .6, back: .35, side: .4, place: .95, smash: .6, skin: '#8a5a3d', hair: 'band', hairC: '#efe9da', shirt: '#17181b', trim: '#e2b04a', h: 1.0, medal: ['win', 5, '5 coups gagnants'] }
+  { id: 'iris', eq: 0, kill: 0.75, contre: 0.75, f: 1, name: 'Iris', nick: 'La championne', tip: 'Elle fait tout, vite, et punit tes habitudes. Surprends-la.', sr: 0.95, bz: -1.85, read: 1, gs: 1.08, fair: 0.72, tol: .8, strict: .95, speed: 3.4, pun: .85, vs: 1.2, react: 0.165, err: 0.006, pow: 0.9, top: .6, back: .35, side: .4, place: .95, smash: .6, skin: '#8a5a3d', hair: 'band', hairC: '#efe9da', shirt: '#17181b', trim: '#e2b04a', h: 1.0, medal: ['win', 5, '5 coups gagnants'] }
 ];
 const TUTO = [ // cal : ce que la leçon mesure ; vise : la vitesse « type » que le jeu lui prête, pour que le coup réussisse quelle que soit la main
   { key: 'block', n: 2, text: 'Place la raquette sur le cercle', spin: 0, x: [-.3, .35] },
@@ -285,7 +285,7 @@ class Game {
   }
   startTuto() { this.mode = 'tuto'; this.cfg = { ...OPPS[0], id: 'robot', name: 'Le lance-balles', gs: .62, tol: 1.1 }; this.try = 0; this.opp.x = 0; this.opp.z = -1.85; this.score = [0, 0]; this.step = 0; this.ok = 0; this.stats = { rally: 0, perfect: 0, smash: 0, cut: 0, wrong: 0, win: 0, lift: 0, hits: 0, faults: {}, points: 0 }; this.cal = null; this.mes = { n: [], f: [], c: [], d: [], tau: [] }; this.emit('tuto', { step: 0, ok: 0 }); this.nextPoint(); }
   server() { const n = this.score[0] + this.score[1], d = Math.min(...this.score) >= CFG.target - 1; return (this.first + (d ? n : n >> 1)) % 2; }
-  nextPoint() {
+  nextPoint() { this.subis = 0;
     this.guess = null; this.blk = 0; this.dc = 0; this.rally = 0; this.path = null; this.plan = null; this.trail0 = 0; this.wait = null; this.pend = null; this.buf = null; this.slow = 1; { const q = this.mode === 'match' && this.hist ? this.predict() : null; this.oppGoal = { x: q && q.habit ? q.x * .35 * q.k * this.cfg.read : 0, z: this.cfg.bz }; }
     if (this.mode === 'tuto') { this.state = 'oppserve'; this.t = 0; this.tServe = 1.1; this.oppGoal = null; this.ball = this.handBall(); this.emit('toss', { t: this.tServe }); return; }
     const s = this.server(); this.emit('serve', { who: s });
@@ -339,20 +339,24 @@ class Game {
     if (this.fault && this.t >= this.fault.t) return this.endPoint(this.fault.mine || this.by === 0 ? 1 : 0, this.fault.why);
     if (this.by === 0) { const p = this.plan; if (p && this.t >= p.tc) { if (p.kind === 'hit') return this.fireOpp(p); if (this.t >= p.tEnd) return this.endPoint(0, p.kind === 'whiff' ? 'whiff' : 'winner'); } return; }
     // à moi de jouer
-    const w = this.wait; if (!w) return; const tau = this.t - w.tc - (this.cal ? this.cal.ms / 1000 * this.cfg.gs : 0), tol = this.cfg.tol, early = CFG.early * Math.max(.92, tol);
-    if (tau < -early - .10) return;
-    const p = project(this.ball.x, this.ball.y, this.ball.z, this.aspect), pi = project(w.p.x, w.p.y, w.p.z, this.aspect);
+    const w = this.wait; if (!w) return; const tau = this.t - w.tc - (this.cal ? this.cal.ms / 1000 * this.cfg.gs : 0), tol = this.cfg.tol;
+    if (this.t < w.tb + .01) return; // pas de volée
+    const p = project(this.ball.x, this.ball.y, this.ball.z, this.aspect); p.x = clamp(p.x, .05, .95); p.y = Math.min(p.y, this.aspect - .2); // sortie de l'écran, elle se joue au bord
+    const pi = project(w.p.x, w.p.y, w.p.z, this.aspect);
     const d = this.segDist(ax, ay, bx, by, p), di = this.segDist(ax, ay, bx, by, pi), near = Math.min(d, di), g = this.gesture(ms), wide = this.wideK(p.x), R = CFG.hitR * Math.max(.88, tol) * (1 + .75 * wide);
     const through = g.s > .1 ? ((bx - p.x) * g.x - (by - p.y) * g.y) / g.s : 0;
     if (this.held() && near < R && g.s > (tau < -.05 ? 1.7 : CFG.swipe) && through > .025 && !(plat(g) && tau < .02) && !(g.y < -.35 * g.s && (tau < -.05 || !this.fromAbove(ms, p.y)))) {
+      if (tau < -.07 && d < R * .7 && g.y > 0) return this.contact(tau, g, bx, by, p, ms); // prise tôt, juste après le rebond : la raquette est sur la balle, elle la joue
       if (tau >= -.07) return this.contact(tau - through / g.s * this.cfg.gs, g, bx, by, p, ms); this.buf = { ms, g }; // trop tôt pour frapper : c'est peut-être l'élan
     }
     if (this.buf && (ms - this.buf.ms > 420 || (near < R * .5 && g.s < .6) || (g.y < -.35 * g.s && g.s > .4))) this.buf = null; // le doigt s'est posé sur la balle : il bloque
     if (this.buf && tau >= .05) return this.contact(-.1, this.buf.g, bx, by, p, ms); // il n'a rien refait : frappe trop tôt
     if (this.held() && tau >= 0 && g.s > this.doux() && g.y < -.75 * g.s && near < R * .8 && this.fromAbove(ms, p.y, 300, .06)) return this.contact(tau, g, bx, by, p, ms); // descente douce : amortie
     if (this.held() && tau >= (g.s > .35 ? .07 : .045) && near < R * (tau < .12 ? .5 : 1)) return this.contact(tau, g, bx, by, p, ms);
-    if (this.held() && tau >= .06 && near < R * CFG.allonge && this.fin !== 'smash' && this.versBalle(ms, p)) { this.loin = true; return this.contact(tau, { x: 0, y: 0, s: 0 }, bx, by, p, ms); } // tendu au maximum : la raquette touche quand même
-    if (tau > (this.fin === 'smash' && this.mode === 'match' ? .08 : CFG.late * Math.max(.92, tol)) || this.t > w.tMax) { this.wait = null; this.fault = { mine: true, t: Math.max(this.t, w.tEnd), why: this.r.down ? 'missed' : 'nofinger' }; }
+    if (this.held() && tau > CFG.late && d < R * 1.1) return this.contact(tau, g, bx, by, p, ms); // reprise loin derrière la table
+    if (this.held() && tau < -.03 && g.s < .25 && d < R * .45 && di > R * .8) return this.contact(tau, { x: 0, y: 0, s: 0 }, bx, by, p, ms); // raquette posée devant, dès le rebond
+    if (this.held() && tau >= .06 && near < R * CFG.allonge && this.versBalle(ms, p)) { this.loin = true; return this.contact(tau, { x: 0, y: 0, s: 0 }, bx, by, p, ms); } // tendu au maximum : la raquette touche quand même
+    if ((this.fin === 'smash' && this.mode === 'match' && this.subis > 3 && tau > .06) || this.t > Math.max(w.tL, w.tc + CFG.late * Math.max(.92, tol)) || this.t > w.tMax) { this.wait = null; this.fault = { mine: true, t: Math.max(this.t, w.tEnd), why: this.r.down ? 'missed' : 'nofinger' }; }
   }
   versBalle(ms, p) { const a = this.tr, l = a.length - 1; let i = l; while (i > 0 && ms - a[i][0] < 220) i--; return l > 0 && Math.hypot(a[i][1] - p.x, a[i][2] - p.y) - Math.hypot(a[l][1] - p.x, a[l][2] - p.y) > .05; } // le doigt s'en rapproche vraiment
   contact(tau, g, rx, ry, p, ms) { this.pend = { ms, g, tau, off: p.x - rx, w: this.wait, wide: this.wideK(p.x), dx: p.x - rx, dy: p.y - ry }; this.emit('contact', { x: this.ball.x, y: this.ball.y, z: this.ball.z }); }
@@ -374,7 +378,8 @@ class Game {
     if (!e || e.type !== 'table' || e.side !== d) { const at = net ? this.path.ev.find(x => x.type === 'net').t + .1 : e ? e.t : 1; this.fault = { t: at, why: net ? 'net' : e && e.type === 'table' ? 'short' : Math.abs(e ? e.x : 0) > TB.W && Math.abs(e.z) < TB.L + .1 ? 'wide' : 'long' }; return null; }
     const e2 = ev[i + 1], tEnd = e2 ? e2.t : 2.5; let tc = firstZ(this.path, by === 0 ? Math.max(1.62, -this.cfg.bz - .25) : CFG.zc, d, e.t);
     if (tc > tEnd - .1) { let y = -1; for (let t = e.t; t < tEnd; t += .02) { const q = this.path.at(t); if (q.y > y) { y = q.y; tc = t; } } tc = Math.min(tc + .06, tEnd - .06); }
-    return { tb: e.t, tc, tEnd, tMax: tEnd - .02, p: this.path.at(tc) };
+    let tL = tc + .1; if (by === 1) for (let t = tc; t < tEnd - .02; t += .02) { const q = this.path.at(t); if (q.y < .34 || q.z > 2.9) break; tL = t; } // tant que la balle est en l'air, elle est jouable
+    return { tb: e.t, tc, tEnd, tMax: tEnd - .02, tL, p: this.path.at(tc) };
   }
   // --- mes coups ---
   fireServe(g) {
@@ -385,7 +390,7 @@ class Game {
   }
   firePlayer(o) {
     const L = this.mode === 'tuto' && TUTO[this.step], brut = o.g, sens = L && L.cal && (L.key === 'chop' ? brut.y < -.35 * brut.s : brut.y > 0) && brut.s > .3, g = sens ? { x: brut.x * L.vise / brut.s, y: brut.y * L.vise / brut.s, s: L.vise } : normal(brut, this.cal);
-    const { tau, w } = o, inc = this.spinIn, b = { ...this.ball }, A = Math.abs(tau), { v: gv, c: gc, e: ge, t: gt } = this.gear, qt = 1.05 * this.cfg.tol * (1 + (gc > 0 ? .06 : .075) * gc), side = g.s > .1 ? Math.abs(o.dx * -g.y - o.dy * g.x) / g.s / (1 + .3 * (o.wide || 0)) : 0, edge = g.s >= CFG.swipe * .75 && side > .062 * qt, q = plat(g) || g.s < CFG.swipe * .75 ? (A < .11 ? 1 : 0) : A < .025 * qt && side < .042 * qt ? 2 : A < .062 * qt * (g.y < -.35 * g.s ? 1.5 * (1 + .12 * gt) : 1) ? 1 : 0;
+    const tau0 = o.tau, tau = tau0 < -.05 ? Math.max(-.1, -.05 + (tau0 + .05) * .3) : tau0, w = o.w, derriere = tau0 > CFG.late, inc = this.spinIn, b = { ...this.ball }, A = Math.abs(tau), { v: gv, c: gc, e: ge, t: gt } = this.gear, qt = 1.05 * this.cfg.tol * (1 + (gc > 0 ? .06 : .075) * gc), side = g.s > .1 ? Math.abs(o.dx * -g.y - o.dy * g.x) / g.s / (1 + .3 * (o.wide || 0)) : 0, edge = g.s >= CFG.swipe * .75 && side > .062 * qt, q = plat(g) || g.s < CFG.swipe * .75 ? (A < .11 ? 1 : 0) : A < .025 * qt && side < .042 * qt ? 2 : A < .062 * qt * (g.y < -.35 * g.s ? 1.5 * (1 + .12 * gt) : 1) ? 1 : 0;
     const rush = (this.inP || 0) > .62; let panic = 0, soft = false, drop = false, popped = false, p, sp, tx, d, T, clear = .05, kind, aim = null, kill = false, soin = 0, sauve = false; const s = g.s;
     const loin = this.loin; this.loin = false;
     if (loin || plat(g) || (s < CFG.swipe * .75 && !(s > .45 && g.y < -.75 * s))) { kind = 'block'; p = .12; sp = { t: clamp(.15 + inc.t * -.15, -.2, .3), s: 0 }; tx = clamp(o.off * 2.4, -.35, .35) + this.g() * .12; d = .86; T = .44; clear = .04; if (loin) { soft = true; clear = .22; T = .56; tx *= .6; } }
@@ -403,6 +408,8 @@ class Game {
       else { kind = 'drive'; const p0 = p; this.dc = 0; const up = clamp(g.y / s, 0, 1); sp = { t: .2 + up * (.25 + .5 * p), s: clamp(g.x / s, -1, 1) * .55 * p }; soft = (!q || ((this.inP || 0) > .62 && this.rnd() < (q === 2 ? .10 : .55))); if (edge) { p *= .72; tx += (Math.sign(o.dx) || 1) * .16; } if (soft) { p *= .45; clear = this.mode === 'duel' ? .36 : .2; } if (rush) { if (this.mode === 'duel' && p0 > .6 && q < 2) panic = (p0 - .6) * 1.5; const k = q === 2 ? .8 : .5; tx *= k; p = Math.min(p, k * .75); } T = lerp(.56, .30, p); d = 1.0 + panic; }
     }
     if (this.fin && this.mode === 'match' && (q < 2 || this.finAlt) && kind !== 'chop') { soft = true; clear = Math.max(clear, .2); p = Math.min(p, .2); T = Math.max(T, .52); tx *= .6; sauve = this.finCause || 'smash'; } // coup gagnant rattrapé : la balle revient, mais molle
+    if (derriere) { soft = true; if (kind === 'chop') { drop = false; popped = true; } clear = Math.max(clear, .30); p = Math.min(p, .15); T = .66; d = .85; tx *= .7; sp = { t: .15, s: 0 }; sauve = this.finCause || 'smash'; } // reprise de loin : une chandelle, l'adversaire peut attaquer
+    this.subis = sauve ? (this.subis || 0) + 1 : 0; // coups sauvés de suite : au quatrième, le smash est imparable
     const high = b.y >= 1.07, smash = kind === 'drive' && high && p > .42;
     if (smash) { T *= .82; sp.t = .35; }
     const net = q === 2 && kind === 'drive' && !soft && p > .3; if (net) { T *= CFG.netT; p = Math.min(1, p + .1); } // une frappe parfaite prend l'adversaire de vitesse
@@ -412,7 +419,7 @@ class Game {
       const wild = kind === 'drive' && p > .64 && q < 2 && !rush ? (p - .64) * (q ? high && this.mode !== 'duel' ? 1 : 1.9 : 2.6) : 0; d += wild; if (p > .72 && !rush && (q < 2 || this.mode === 'duel')) d += Math.abs(this.g()) * (p - .72) * 1.9; if (kind === 'drive') { T *= 1 - .042 * gv; sp.t = Math.min(1.1, sp.t * (1 + .17 * ge)); sp.s *= 1 + .3 * ge; } const st = this.cfg.strict * (1 - (gc > 0 ? .06 : .09) * gc + .04 * Math.max(0, gv)); tx += this.g() * (.05 + (2 - q) * .06) * st + tau * .6 * st;
       const pmax = lerp(.46, 1.1, clamp((b.y - .86) / .30, 0, 1)) - Math.max(0, -inc.t - .3) * .2, over = rush || (q === 2 && this.mode !== 'duel') ? 0 : Math.max(0, p - pmax);
       if (kind === 'drive' && !smash && p > pmax && !rush) { p = pmax; T = lerp(.56, .30, p); } d += Math.max(0, over - .1) * 2.0 + this.g() * (drop ? .02 : q === 2 ? .03 : .05 + (q ? 0 : .02)) * st; if (over > .2) whyTip = 'overpower'; else if (wild > .12 || panic > .1) whyTip = 'force'; else if (!q) whyTip = tau < 0 ? 'early' : 'late';
-      this.blk = kind === 'block' ? (this.blk || 0) + 1 : soft || (kind === 'drive' && p < .3) || popped ? (this.blk || 0) + .5 : 0; const lim = this.cfg.gs < .8 ? 6 : 2; if (this.blk >= lim && this.mode !== 'tuto') this.emit('passif', { bloc: kind === 'block' }); if (this.blk > lim && this.rnd() < (kind === 'block' ? .42 * (1 - .15 * gt) : .13) * (this.blk - lim)) { whyTip = kind === 'block' ? 'passive' : 'flood'; if (this.mode === 'match' && this.cfg.kill && this.rnd() < this.cfg.kill) kill = true; else d += .55; } if (inc.t < -.3 && kind !== 'chop') { const lift = clamp(Math.max(0, g.y) / 2.5, 0, 1), def = Math.max(0, -inc.t * .8 * (1 + (ge > 0 ? .12 : .25) * ge) - lift - (q === 2 ? .4 : .14)); if (def > .05) { clear = -.09 - def * .12; whyTip = 'lift'; } else if (kind === 'drive') this.stats.lift++; }
+      this.blk = sauve ? this.blk || 0 : kind === 'block' ? (this.blk || 0) + 1 : soft || (kind === 'drive' && p < .3) || popped ? (this.blk || 0) + .5 : 0; const lim = this.cfg.gs < .8 ? 6 : 2; if (this.blk >= lim && this.mode !== 'tuto') this.emit('passif', { bloc: kind === 'block' }); if (this.blk > lim && this.rnd() < (kind === 'block' ? .42 * (1 - .15 * gt) : .13) * (this.blk - lim)) { whyTip = kind === 'block' ? 'passive' : 'flood'; if (this.mode === 'match' && this.cfg.kill && this.rnd() < this.cfg.kill) kill = true; else d += .55; } if (inc.t < -.3 && kind !== 'chop') { const lift = clamp(Math.max(0, g.y) / 2.5, 0, 1), def = Math.max(0, -inc.t * .8 * (1 + (ge > 0 ? .12 : .25) * ge) - lift - (q === 2 ? .4 : .14)); if (def > .05) { clear = -.09 - def * .12; whyTip = 'lift'; } else if (kind === 'drive') this.stats.lift++; }
     }
     if (kill) { d = .85; T = .66; clear = .34; tx *= .5; sp = { t: .1, s: 0 }; }
     let v = solve(b, clamp(tx, -.9, .9), -d, T, sp, Math.max(clear, .02));
@@ -422,7 +429,7 @@ class Game {
     this.last = { tx, drop, soft: kind === 'block' || (kind === 'chop' && popped) || (kind === 'drive' && p < .3 && clear > .1), kind, smash, high, q, net, aim, kill, soin, popped, sauve };
     this.planOpp(this.launch(0, b, v, sp), p + (smash ? .25 : 0) + (kind === 'drive' ? .05 * gv : 0), sp, inc);
     if (this.mode === 'tuto') this.tutoHit(kind, g, tx, brut, tau, q);
-    this.emit('hit', { by: 0, p, sp, q, kind, smash, pos: b, tau, soft, edge, drop, popped, soin, loin, vite: (this.inP || 0) > .62 });
+    this.emit('hit', { by: 0, p, sp, q, kind, smash, pos: b, tau, soft, edge, drop, popped, soin, loin, derriere, vite: (this.inP || 0) > .62 });
   }
   tutoHit(kind, g, tx, brut, tau, q) {
     const s = TUTO[this.step]; if (!s) return; const M = this.mes; let trop = false, z = null;
@@ -451,7 +458,7 @@ class Game {
     if (strain > 1) plan.kind = strain < 1.45 ? 'whiff' : 'none';
     else { plan.kind = 'hit'; const u = this.rnd(); plan.bad = u < pe; plan.weak = !plan.bad && !(this.last && this.last.soft) && (strain > .6 + read * .3 || (read < .5 && this.rnd() < calm * (diff * 1.1 + .03 + Math.min(.3, Math.max(0, this.rally - 8) * .02)))); if (!plan.bad && this.last && this.last.kind === 'block' && this.last.q && this.blk === 1 && (this.inP || 0) > .6 && this.rnd() < .35) plan.weak = true; if (!plan.bad && dropped && !this.last.popped && this.rnd() < .5 * this.last.soin * (1 - Math.max(read, guet))) plan.weak = true; if (plan.bad && pw > .85 && this.rnd() < .5) plan.kind = 'whiff'; }
     const soft = this.last && this.last.soft; if (plan.kind === 'hit' && !plan.weak && (plan.read || plan.blk || c.pow >= .5 || (plan.easy && c.pun > .8) || (soft && c.pun > .8))) plan.side = this.rnd() < .65 ? -Math.sign(this.r.x - .5 || 1) : Math.sign(this.r.x - .5 || 1); plan.u = this.rnd();
-    if (plan.kind === 'hit' && this.last && (this.last.kill || (this.last.sauve && c.kill && this.rnd() < c.kill))) { plan.bad = plan.weak = false; plan.fin = 'smash'; plan.cause = this.last.sauve || 'smash'; }
+    if (plan.kind === 'hit' && this.last && (this.last.kill || (this.last.sauve && c.kill && this.rnd() < c.kill + .15 * (this.subis - 1)))) { plan.bad = plan.weak = false; plan.fin = 'smash'; plan.cause = this.last.sauve || 'smash'; }
     else if (plan.kind === 'hit' && !plan.bad && c.contre && !dropped && ok && gu.habit && strain < .8 && this.rnd() < c.contre * gu.k * (gu.alt ? 1 : .35)) { plan.weak = false; plan.fin = 'contre'; this.finSide = Math.sign(gu.x); this.finAlt = !!gu.alt; }
     else if (plan.kind === 'hit' && c.contre && dropped && guet > .3 && strain < .9 && this.rnd() < .6 * c.contre * guet) { plan.bad = plan.weak = false; plan.fin = 'contre'; plan.guet = true; this.finSide = 0; this.finAlt = false; }
     if (plan.fin) { plan.side = -Math.sign(this.r.x - .5 || 1); plan.u = 1; } this.plan = plan; this.emit('plan', plan);
@@ -469,7 +476,7 @@ class Game {
     else { v = solve(b, tx, d, T, sp, clear); for (let i = 0; i < 8; i++) { const pa = simulate(b, v, sp, 1.6), q = pa.at(firstZ(pa, CFG.zc, 1, .1)); if (Math.abs(q.x) <= .6) break; tx -= Math.sign(q.x) * (Math.abs(q.x) - .56) * .8; v = solve(b, tx, d, T, sp, clear); } }
     if (!pl.bad) for (let i = 0; i < 9; i++) { // équité : une balle loin sur le côté laisse le temps d'y aller
       const pa = simulate(b, v, sp, 1.8), t = firstZ(pa, CFG.zc, 1, .1), off = Math.abs(project(pa.at(t).x, 1, CFG.zc, this.aspect).x - .5), real = t / (c.gs * (1 + Math.min(.16, this.rally * .012)));
-      if (real >= Math.max((CFG.tMin + CFG.tSide * off) * (pl.fin ? FIN : c.fair || 1), (pl.fin === 'smash' ? CFG.tSmash : pl.fin ? CFG.tVif : CFG.tHumain) + CFG.tCourse * Math.max(off, Math.abs(off * Math.sign(tx || 1) + .5 - this.r.x)))) break; T *= 1.1; v = solve(b, tx, d, T, sp, clear); }
+      if (real >= Math.max((CFG.tMin + CFG.tSide * off) * (pl.fin ? FIN : c.fair || 1), (pl.fin === 'smash' ? (this.subis > 3 ? .10 : CFG.tSmash) : pl.fin ? CFG.tVif : CFG.tHumain) + CFG.tCourse * Math.max(off, Math.abs(off * Math.sign(tx || 1) + .5 - this.r.x)))) break; T *= 1.1; v = solve(b, tx, d, T, sp, clear); }
     this.fin = pl.fin || null; this.finCause = pl.fin === 'contre' ? 'contre' : pl.cause || null; this.inP = smash || pl.fin ? 1 : pl.weak ? 0 : pw; this.rally++; this.stats.rally = Math.max(this.stats.rally, this.rally); this.wait = this.launch(1, b, v, sp); if (this.wait) { this.wait.high = this.wait.p.y >= 1.07; }
     { const q = this.guess = this.predict(), h = q ? q.k * c.read : 0; this.oppGoal = { x: lerp(this.opp.x * .25 + tx * .15, q ? q.x + (q.x < 0 ? .3 : q.x > 0 ? -.3 : 0) : 0, h * .85), z: lerp(c.bz, -1.12, this.dropRate()), s: c.speed * (.8 + h * .35) }; } this.emit('hit', { by: 1, p: pw, sp, smash, weak: pl.weak, pos: b });
   }
@@ -734,7 +741,7 @@ function onEv(k, d) {
   else if (k === 'plan') { if (d.kind !== 'none') foe.swing(d.tc, d.kind === 'whiff' ? { x: d.p.x + (d.p.x < G.opp.x ? .2 : -.2), y: d.p.y, z: d.p.z } : d.p, 'top'); }
   else if (k === 'hit') { if (d.by === 0) lastTau = d.tau || 0;
     if (d.by === 0 && G.mode !== 'tuto') { const p = atterrit(G.path, G.fault), sv = d.q === 'service'; J.coups.push({ service: sv, kind: d.kind, q: d.q, tau: d.tau || 0, aim: sv || !G.last || G.last.aim == null ? null : G.last.aim, x: p && p.x, z: p && p.z, out: !!G.fault }); }
-    if (d.by === 0) { d.drop ? SFX.drop() : SFX.hit(d.p, d.sp.t < -.3); shake = Math.max(shake, d.smash ? .05 : d.p * .018); if (d.q !== 'service') { const dr = d.kind !== 'block'; if (d.loin) quick('De justesse', '#d8c7ad', d.pos); else if (d.drop) { const ok = !d.popped; quick(!ok ? 'Trop haute' : d.soin > .8 ? 'Amortie parfaite' : 'Amortie', !ok ? '#d8c7ad' : d.soin > .8 ? '#e9b64c' : '#6fb6e8', d.pos); if (ok && d.soin > .8) burst(d.pos, 8, .9); sv.co = sv.co || {}; if (!ok && G.mode !== 'tuto' && (sv.co.am | 0) < 4) { sv.co.am = (sv.co.am | 0) + 1; hint(d.vite ? 'Sur une balle rapide, l’amortie remonte' : 'Amortie prise trop tard : elle remonte'); hintT = 1.8; } } else if (dr && d.q === 2) { quick(d.smash && G.mode !== 'tuto' ? 'Smash !' : 'Parfait', '#e9b64c', d.pos); burst(d.pos, d.smash ? 26 : 10, 1.6); } else if (d.smash && G.mode !== 'tuto') { quick('Smash !', '#e9b64c', d.pos); burst(d.pos, 20, 1.6); } else if (dr && d.q === 0) quick(d.tau < 0 ? 'Trop tôt' : 'Trop tard', '#d8c7ad', d.pos); else if (d.popped) quick('Trop haute', '#d8c7ad', d.pos); else if (dr && d.edge) quick('Décentré', '#d8c7ad', d.pos); else if (dr && d.soft) quick('Débordé', '#d8c7ad', d.pos); buzz(d.smash ? 35 : 15); } else { sv.nServe = (sv.nServe | 0) + 1; hint(''); buzz(12); } }
+    if (d.by === 0) { d.drop ? SFX.drop() : SFX.hit(d.p, d.sp.t < -.3); shake = Math.max(shake, d.smash ? .05 : d.p * .018); if (d.q !== 'service') { const dr = d.kind !== 'block'; if (d.loin || d.derriere) quick(d.derriere ? 'Repêchée' : 'De justesse', '#d8c7ad', d.pos); else if (d.drop) { const ok = !d.popped; quick(!ok ? 'Trop haute' : d.soin > .8 ? 'Amortie parfaite' : 'Amortie', !ok ? '#d8c7ad' : d.soin > .8 ? '#e9b64c' : '#6fb6e8', d.pos); if (ok && d.soin > .8) burst(d.pos, 8, .9); sv.co = sv.co || {}; if (!ok && G.mode !== 'tuto' && (sv.co.am | 0) < 4) { sv.co.am = (sv.co.am | 0) + 1; hint(d.vite ? 'Sur une balle rapide, l’amortie remonte' : 'Amortie prise trop tard : elle remonte'); hintT = 1.8; } } else if (dr && d.q === 2) { quick(d.smash && G.mode !== 'tuto' ? 'Smash !' : 'Parfait', '#e9b64c', d.pos); burst(d.pos, d.smash ? 26 : 10, 1.6); } else if (d.smash && G.mode !== 'tuto') { quick('Smash !', '#e9b64c', d.pos); burst(d.pos, 20, 1.6); } else if (dr && d.q === 0) quick(d.tau < 0 ? 'Trop tôt' : 'Trop tard', '#d8c7ad', d.pos); else if (d.popped) quick('Trop haute', '#d8c7ad', d.pos); else if (dr && d.edge) quick('Décentré', '#d8c7ad', d.pos); else if (dr && d.soft) quick('Débordé', '#d8c7ad', d.pos); buzz(d.smash ? 35 : 15); } else { sv.nServe = (sv.nServe | 0) + 1; hint(''); buzz(12); } }
     else { if (d.duel) { foe.swing(0, d.pos, 'top'); foe.sw.rel = 1; } SFX.hit(d.p * .7, d.sp.t < -.3); if (d.smash) shake = .03; if (G.mode !== 'tuto' && !d.serve) coachHit(d); }
     if (G.rally >= 4 && G.mode !== 'tuto') { const r = $('#ral'); r.innerHTML = '<b>' + G.rally + '</b> frappes'; r.classList.add('on'); } scoreUI();
   }
@@ -906,7 +913,7 @@ function step(dt, now) {
   ball.visible = blob.visible = on && b.y > -1; ball.position.set(b.x, b.y, b.z); const onT = Math.abs(b.x) < TB.W && Math.abs(b.z) < TB.L && b.y > TB.H - .02, gy = onT ? TB.H : 0, hgt = Math.max(0, b.y - gy); blob.position.set(b.x, gy + .006, b.z); blob.scale.setScalar(.7 + hgt * 1.1); blob.material.opacity = Math.max(.12, .95 - hgt * .8);
   trail.visible = on && !!G.path && G.t > .01 && G.state !== 'myserve' && G.state !== 'oppserve'; if (trail.visible) { const c = spinCol(G.spinIn), len = (.10 + (G.by === 0 && G.last && G.last.smash ? .07 : 0)); for (let i = 0; i < TN; i++) { const t = Math.max(0, G.t - i / TN * len * 1.5); G.path.at(t, tmp); ptv.set(tmp.x, tmp.y, tmp.z); G.path.at(Math.max(0, t - .01), tmp); A.set(ptv.x - tmp.x, ptv.y - tmp.y, ptv.z - tmp.z); B.subVectors(cam.position, ptv).cross(A).normalize(); if (!isFinite(B.x)) B.set(1, 0, 0); const f = 1 - i / TN, w = .021 * f; tP.set([ptv.x + B.x * w, ptv.y + B.y * w, ptv.z + B.z * w, ptv.x - B.x * w, ptv.y - B.y * w, ptv.z - B.z * w], i * 6); const q = f * f * .85; tC.set([c[0] * q, c[1] * q, c[2] * q, c[0] * q, c[1] * q, c[2] * q], i * 6); } tG.attributes.position.needsUpdate = tG.attributes.color.needsUpdate = true; }
   // ma raquette : sous le doigt, à la profondeur de la balle
-  const w = G.wait, r = G.r, tz = w && G.t > w.tb - .05 ? Math.max(1.42, Math.min(1.95, b.z)) : 1.6; rz.z += (tz - rz.z) * Math.min(1, dt * 18); const u = hold(r.x, r.y, rz.z, .6), g = G.gesture(performance.now());
+  const w = G.wait, r = G.r, tz = w && G.t > w.tb - .05 ? Math.max(.95, Math.min(2.7, b.z)) : 1.6; rz.z += (tz - rz.z) * Math.min(1, dt * 18); const u = hold(r.x, r.y, rz.z, b.z > 1.9 ? .3 : .6), g = G.gesture(performance.now());
   me.visible = on; me.position.set(u.x, u.y, u.z); wsm.vx += (Math.max(-3, Math.min(3, g.x)) - wsm.vx) * Math.min(1, dt * 16); wsm.vy += (Math.max(-3, Math.min(3, g.y)) - wsm.vy) * Math.min(1, dt * 16);
   me.rotation.set(-.12 - wsm.vy * .13, wsm.vx * -.12, .28 - wsm.vx * .16 + u.x * -.25); { const c = w && G.state === 'rally' && !G.pend && G.t < w.tc - .06 ? project(b.x, b.y, b.z, G.aspect) : null, o = c && Math.hypot(c.x - r.x, c.y - r.y) < .11 ? .42 : 1; myR.traverse(m => { if (m.material) { m.material.transparent = true; m.material.opacity += (o - m.material.opacity) * Math.min(1, dt * 20); } }); }
   if (G.pend) me.scale.setScalar(1.08); else me.scale.setScalar(u.k); 
