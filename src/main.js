@@ -13,6 +13,7 @@ import { servUI } from './ui/service.js';
 import { OFF, GAIN } from './input/doigt.js';
 import { duo, P2P, codeOf, duoOpen, netTick } from './net/liaison.js';
 import { home, rondUI, sndUI } from './ui/menus.js';
+import { ouvreHabillage } from './ui/habillage.js';
 import './ui/revue.js';
 import './render/raquettes.js';
 import './ui/panneau-revue.js';
@@ -44,6 +45,7 @@ function step(dt, now) {
   cam.position.set(lerp(.32 + Math.sin(th * .25) * .12, CAM.x, k) + sx, lerp(1.42, CAM.y, k) + sy, lerp(.95, CAM.z, k)); A.set(lerp(0, 0, k) + sx, lerp(E.scr === 'home' ? .76 + Math.max(0, Math.min(.16, (2.16 - G.aspect) * .27)) : .88, CAM.ty, k), lerp(-1.85, CAM.tz, k)); if (E.vueK) { cam.position.y += 1.75 * E.vueK; cam.position.z -= 1.3 * E.vueK; A.y -= .15 * E.vueK; A.z -= .35 * E.vueK; } cam.lookAt(A);
   // adversaire
   const inPath = G.path && G.by === 0, vu = G.vue(), b = vu.b, on = E.scr === 'play' || E.scr === 'pause', rt = G.state === 'oppserve' ? G.t : inPath ? G.t : 99;
+  { const v = E.scr === 'org' ? 1 : E.scr === 'home' && $('#home').classList.contains('hab') ? 2 : 0; if (v !== E.vo) { E.vo = v; E.voH = 0; } if (v && E.voH !== Hh) { E.voH = Hh; v === 1 ? cam.setViewOffset(W, Hh, 0, Hh * .3, W, Hh) : cam.setViewOffset(W, Hh, -W * .23, -Hh * .015, W, Hh); } else if (!v && cam.view && cam.view.enabled) cam.clearViewOffset(); }
   if (E.foe) { if (E.foe.sw && G.by === 1 && G.state === 'rally' && !E.foe.sw.rel) { E.foe.sw.rel = 1; E.foe.sw.tc = 0; } E.foe.update(sdt, G.opp.x, G.opp.z, { at: G.mode === 'duel' && on ? { x: G.opp.x, y: G.opp.y || 1 } : null, menu: !on && (E.scr === 'home' || E.scr === 'gear' || E.scr === 'duo'), rt: E.foe.sw && E.foe.sw.rel ? G.t : rt, ended: G.state === 'point', look: on ? b : cam.position, toss: G.state === 'oppserve' && G.tServe - G.t > .45 ? b : null }); }
   // balle, ombre, traînée
   zone.visible = E.scr === 'play' && G.mode === 'tuto' && !!TUTO[G.step] && TUTO[G.step].key === 'drop'; if (zone.visible) zone.material.opacity = .56 + .12 * Math.sin(now / 260);
@@ -71,5 +73,5 @@ function ghost(now, rp, kf) { // main fantôme : montre le geste attendu
 }
 // crochets de test
 window.__jeu = { G, sv, etat() { const w = G.wait, a = app.getBoundingClientRect(), P = p => { const q = project(p.x, p.y, p.z, G.aspect); return { x: Math.round(a.left + q.x * a.width), y: Math.round(a.top + q.y * a.width) }; }; return { ecran: E.scr, phase: G.state, mode: G.mode, adversaire: G.cfg.name, score: G.score, echange: G.rally, balle: P(G.ball), cible: w ? { ...P(w.p), dansMs: Math.round((w.tc - G.t) / (G.cfg.gs * G.allure() * (G.slow || 1)) * 1000), haute: !!w.high, coupee: G.spinIn.t < -.3 } : null, adversaireX: +G.opp.x.toFixed(2), qualite: qual, imageMs: Math.round(fpsA) }; }, step, R, S, cam };
-sndUI(); rondUI(); home(); if (P2P && codeOf()) duoOpen(); addEventListener('hashchange', () => { if (P2P && codeOf() && !duo.playing) duoOpen(); }); requestAnimationFrame(frame);
+sndUI(); rondUI(); home(); if (P2P && codeOf()) duoOpen(); addEventListener('hashchange', () => { if (P2P && codeOf() && !duo.playing) duoOpen(); }); requestAnimationFrame(frame); ouvreHabillage();
 if (new URLSearchParams(location.search).get('debug') === 'determinism') import('./debug.js').then(d => d.affiche());

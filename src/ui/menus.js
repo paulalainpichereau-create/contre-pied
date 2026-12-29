@@ -3,7 +3,8 @@ import { OPPS } from '../ai/adversaires.js';
 import { $, sv, info, COLORS, eq, has, nameOf, save, track, mk, maxT, circ, open } from './sauvegarde.js';
 import { E } from './etat.js';
 import { AC, master, audio, tone, SFX } from './audio.js';
-import { rimB, floor } from '../render/scene.js';
+import { rimB } from '../render/scene.js';
+import { peins } from './habillage.js';
 import { Robot } from '../render/raquettes.js';
 import { hero, buildMine } from '../render/effets.js';
 import { G, foeName, nouvelleGraine } from './partie.js';
@@ -11,7 +12,7 @@ import { txt, hint, raz, CONSEIL, scoreUI } from './messages.js';
 import { revPrete, revFerme, revOuvre } from './panneau-revue.js';
 import { setFoe } from './evenements.js';
 import { duo, netPut, duoLeave } from '../net/liaison.js';
-export function show(s) { E.scr = s; $('#home').hidden = s !== 'home'; $('#end').hidden = s !== 'end'; $('#pause').hidden = s !== 'pause'; $('#gear').hidden = s !== 'gear'; $('#duo').hidden = s !== 'duo'; revFerme(); if (s === 'home') $('#e1').disabled = false; hero.visible = s === 'gear' || s === 'duo'; if (E.foe) E.foe.root.visible = s !== 'gear' && s !== 'duo'; $('#hud').hidden = !(s === 'play' || s === 'pause'); $('#pz').hidden = s !== 'play'; }
+export function show(s) { E.scr = s; $('#home').hidden = s !== 'home'; $('#end').hidden = s !== 'end'; $('#pause').hidden = s !== 'pause'; $('#gear').hidden = s !== 'gear'; $('#duo').hidden = s !== 'duo'; $('#org').hidden = s !== 'org'; revFerme(); if (s === 'home') $('#e1').disabled = false; hero.visible = s === 'gear' || s === 'duo'; if (E.foe) E.foe.root.visible = s !== 'gear' && s !== 'duo'; $('#hud').hidden = !(s === 'play' || s === 'pause'); $('#pz').hidden = s !== 'play'; }
 function medals(ul, i, fresh = []) { const o = info(i), m = sv.med[mk(i)] || []; ul.textContent = ''; ['Gagner le match', '7 points encaissés au plus', o.medal[2]].forEach((t, j) => { const l = document.createElement('li'); l.textContent = t; if (m[j]) l.className = 'ok' + (fresh.includes(j) ? ' new' : ''); ul.append(l); }); }
 let tab = 'bois';
 const STAT = [['v', 'Vitesse'], ['c', 'Contrôle'], ['e', 'Effet'], ['t', 'Toucher']];
@@ -25,7 +26,7 @@ function gear() { show('gear'); const e = eq(), sum = gearSum(e); txt($('#pcs'),
     b.append(t, d, r); if (p.m) { const m = document.createElement('small'); m.textContent = STAT.filter(([k]) => p.m[k]).map(([k, n]) => `${n} ${p.m[k] > 0 ? '+' : '−'}${Math.abs(p.m[k])}`).join(', ') || 'Neutre'; d.after(m); }
     b.onclick = () => { if (!ok) { if (!can) { r.textContent = p.price ? `Il manque ${p.price - (sv.pcs | 0)}` : 'À gagner'; return; } sv.pcs -= p.price; (sv.own = sv.own || []).push(p.key || p.id); SFX.ok(); } audio(); e[tab] = p.id; save(); buildMine(); track('raquette', { ...e }); tone(620, .12, .08, 0, 'triangle'); gear(); }; L.append(b); }); }
 export function home() { G.state = 'idle'; if (duo.on) duoLeave(); G.mode = 'match'; show('home'); const o = OPPS[E.sel]; if (!E.foe || E.foe.o !== o) setFoe(E.sel); E.foe.mood = 0; E.foe.sw = null; G.opp.x = 0; G.opp.z = -1.85; G.cfg = OPPS[E.sel]; decor(); txt($('#nm'), o.name); txt($('#nk'), sv.tier ? info(E.sel).nick + ', ' + circ(sv.tier).toLowerCase() : o.nick); { const M = maxT(); $('#ti').hidden = !M; txt($('#ti'), circ((sv.tier | 0) >= M ? 0 : (sv.tier | 0) + 1)); } { const neuf = !sv.tuto && !Object.keys(sv.med).length; txt($('#tip'), neuf ? 'Première fois ? L’entraînement montre les gestes et se règle à ta main.' : !sv.cal ? 'Nouveau : l’entraînement règle le jeu à ta main.' : info(E.sel).tip); $('#tu').classList.toggle('cue', neuf || !sv.cal); } medals($('#md'), E.sel); $('#pv').disabled = E.sel === 0; $('#nx').disabled = E.sel === OPPS.length - 1; const g = $('#go'); g.disabled = !open(E.sel); txt(g, open(E.sel) ? 'Jouer' : `Bats d’abord ${OPPS[E.sel - 1].name}`); sv.sel = E.sel; save(); }
-export function decor() { const g = (sv.tier | 0) > 0; floor.material.color.set(g ? '#163c6b' : '#8a2413'); document.documentElement.style.setProperty('--red', g ? '#1d4f86' : '#b23a22'); rimB.color.set(g ? '#ffcf6b' : '#ffb27a'); }
+export function decor() { const g = (sv.tier | 0) > 0; peins(g); rimB.color.set(g ? '#ffcf6b' : '#ffb27a'); }
 function prep(i) { audio(); decor(); $('#q').classList.remove('in'); for (const e of ['#s0', '#s1']) $(e).classList.remove('pop'); E.sel = i; if (!E.foe || E.foe.o !== OPPS[i]) setFoe(i); show('play'); E.t0 = performance.now(); hint(''); $('#msg').classList.remove('in'); $('#ral').classList.remove('on'); txt($('#on'), OPPS[i].name); $('#hud').classList.remove('tu'); }
 function startMatch(i) { raz(); G.cal = sv.cal || null; G.gear = gearSum(eq()); prep(i); sv.first = 1 - (sv.first | 0); nouvelleGraine(); G.start(i, sv.first ? 1 : 0, sv.tier | 0); scoreUI(); track('debut', { o: OPPS[i].id }); }
 function startTuto() { prep(E.sel); if (E.foe) E.foe.dispose(); E.foe = new Robot(); $('#hud').classList.add('tu'); G.gear = gearSum(eq()); nouvelleGraine(); G.startTuto(); }

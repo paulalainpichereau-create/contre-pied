@@ -24,18 +24,26 @@ for (const [w, h, x, z, a, c] of [[.045, 16, -1.9, -1, -.32, '#ffd23f'], [.045, 
 { const l = mesh(new THREE.RingGeometry(2.3, 2.345, 72), new THREE.MeshStandardMaterial({ color: '#1f6f86', roughness: .8 }), 2.2, .0035, -2.6, S, false); l.rotation.x = -Math.PI / 2; }
 // table
 const table = new THREE.Group(); S.add(table);
-const topTex = tex(512, 920, (c, w, h) => { c.fillStyle = '#12495c'; c.fillRect(0, 0, w, h); const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(255,255,255,.10)'); g.addColorStop(.5, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,.14)'); c.fillStyle = g; c.fillRect(0, 0, w, h); c.strokeStyle = '#ffffff'; c.lineWidth = 14; c.strokeRect(0, 0, w, h); c.lineWidth = 2.5; c.beginPath(); c.moveTo(w / 2, 0); c.lineTo(w / 2, h); c.stroke(); });
+const plateau = coul => tex(512, 920, (c, w, h) => { c.fillStyle = coul; c.fillRect(0, 0, w, h); const g = c.createLinearGradient(0, 0, 0, h); g.addColorStop(0, 'rgba(255,255,255,.10)'); g.addColorStop(.5, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,.14)'); c.fillStyle = g; c.fillRect(0, 0, w, h); c.strokeStyle = '#ffffff'; c.lineWidth = 14; c.strokeRect(0, 0, w, h); c.lineWidth = 2.5; c.beginPath(); c.moveTo(w / 2, 0); c.lineTo(w / 2, h); c.stroke(); });
+const topTex = plateau('#12495c');
 const tt = mesh(new THREE.BoxGeometry(TB.W * 2, .03, TB.L * 2), [mat('#0b2c3b'), mat('#0b2c3b'), mat('#fff', .27, { map: topTex }), mat('#0b2c3b'), mat('#e9dcc3'), mat('#e9dcc3')], 0, TB.H - .015, 0, table); tt.receiveShadow = true;
 for (const z of [-.95, .95]) { for (const x of [-.55, .55]) mesh(new THREE.CylinderGeometry(.028, .028, .74, 10), mat('#1a1614', .4, { metalness: .6 }), x, .37, z, table); mesh(new THREE.BoxGeometry(1.2, .05, .05), mat('#1a1614', .4, { metalness: .6 }), 0, .2, z, table); }
 const netT = tex(256, 32, (c, w, h) => { c.clearRect(0, 0, w, h); c.strokeStyle = 'rgba(12,14,16,.95)'; c.lineWidth = 1.4; for (let x = 0; x <= w; x += 5) { c.beginPath(); c.moveTo(x, 0); c.lineTo(x, h); c.stroke(); } for (let y = 0; y <= h; y += 5) { c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke(); } }, [2, 1]);
 export const net = mesh(new THREE.PlaneGeometry(1.83, TB.NET, 24, 4), new THREE.MeshStandardMaterial({ map: netT, transparent: true, side: 2, color: '#9aa' }), 0, TB.H + TB.NET / 2, 0, table, false), band = mesh(new THREE.BoxGeometry(1.83, .016, .008), mat('#f7f0e0', .6, { emissive: '#554f45' }), 0, TB.H + TB.NET - .008, 0, table);
 for (const x of [-.92, .92]) mesh(new THREE.CylinderGeometry(.012, .012, .2, 8), mat('#1a1614', .4), x, TB.H + .07, 0, table);
 // séparations autour de l'aire de jeu
-const adT = t => tex(1024, 128, (c, w, h) => { c.fillStyle = '#1f6f86'; c.fillRect(0, 0, w, h); c.fillStyle = '#ffffff'; c.font = '900 92px BS,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; t.forEach((s, i) => c.fillText(s, w * (i + .5) / t.length, h / 2 + 4)); });
-const bMat = [];
+let mur = '#1f6f86', imgP = null;
+const adT = t => tex(1024, 128, (c, w, h) => { c.fillStyle = mur; c.fillRect(0, 0, w, h); c.fillStyle = '#ffffff'; c.font = '900 92px BS,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; t.forEach((s, i) => { const x = w * (i + .5) / t.length; if (s === LOGO && imgP) { const k = Math.min(92 / imgP.height, 172 / imgP.width), a = imgP.width * k, b = imgP.height * k; c.drawImage(imgP, w / 2 + (x < w / 2 ? -178 : 178) - a / 2, (h - b) / 2, a, b); } else if (s && s !== LOGO) c.fillText(s, x, h / 2 + 4, w / t.length - 24); }); });
+const bMat = [], LOGO = '\u0001', PANN = [[''], ['Sidespin', 'Hall 7'], ['Hall 7', 'Sidespin']];
 function boards(tx, x, z, ry, w) { const m = mat('#fff', .8, { map: adT(tx) }); bMat.push([m, tx]); const b = mesh(new THREE.BoxGeometry(w, .72, .05), [mat('#16181d'), mat('#16181d'), mat('#ffd23f'), mat('#16181d'), m, m], x, .36, z, S, false); b.rotation.y = ry; }
-boards([''], 0, -5.1, 0, 8.6); boards(['Sidespin', 'Hall 7'], -4.1, -.6, Math.PI / 2, 9); boards(['Hall 7', 'Sidespin'], 4.1, -.6, -Math.PI / 2, 9);
-if (document.fonts) document.fonts.load('900 40px BS').then(() => bMat.forEach(([m, t]) => { m.map.dispose(); m.map = adT(t); })).catch(() => { });
+boards(PANN[0], 0, -5.1, 0, 8.6); boards(PANN[1], -4.1, -.6, Math.PI / 2, 9); boards(PANN[2], 4.1, -.6, -Math.PI / 2, 9);
+if (document.fonts) document.fonts.load('900 40px BS').then(panneaux).catch(() => { });
+function panneaux() { bMat.forEach(([m, t]) => { m.map.dispose(); m.map = adT(t); }); }
+// habillage d'un tournoi : table, panneaux et logo au fond, de part et d'autre de l'axe où passe la balle
+let tenue = '';
+const tamise = i => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d'); x.drawImage(i, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(10,12,16,.5)'; x.fillRect(0, 0, c.width, c.height); return c; }; // la balle blanche passe devant : le logo du fond reste plus sombre qu'elle
+export function habilleSalle(h) { const cle = h ? [h.nom, h.table, h.img ? h.logo.length + h.logo.slice(-24) : ''].join('|') : ''; if (cle === tenue) return; tenue = cle; mur = h ? h.table : '#1f6f86'; imgP = h && h.img ? tamise(h.img) : null; const top = tt.material[2]; top.map.dispose(); top.map = plateau(h ? h.table3d : '#12495c');
+  const T = h ? [['', imgP ? LOGO : '', '', imgP ? LOGO : '', ''], [h.nom, 'Sidespin'], ['Sidespin', h.nom]] : PANN; bMat.forEach((b, i) => { b[1] = T[i]; }); panneaux(); }
 // gradins vides dans l'ombre
 for (let r = 0; r < 7; r++) { const y = .72 + r * .42, z = -6 - r * .7; mesh(new THREE.BoxGeometry(16, .42, .7), mat(r % 2 ? '#1b1e24' : '#22262d', 1), 0, y - .2, z, S, false); mesh(new THREE.BoxGeometry(16, .018, .02), mat('#4a505b', .6), 0, y + .015, z + .35, S, false); for (const sd of [-1, 1]) mesh(new THREE.BoxGeometry(.09, .03, .3), new THREE.MeshBasicMaterial({ color: '#6b4a2a' }), sd * 2.3, y + .03, z + .1, S, false); }
 // faisceaux
