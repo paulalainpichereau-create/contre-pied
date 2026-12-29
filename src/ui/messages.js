@@ -3,7 +3,7 @@ import { $, sv } from './sauvegarde.js';
 import { E } from './etat.js';
 import { app } from '../render/scene.js';
 import { G, foeName } from './partie.js';
-import { lastTau } from '../main.js';
+import { lastTau } from './evenements.js';
 const SANS = [['Cercle bleu, balle', 'Traînée bleue, balle'], ['Cercle vert', 'Traînée verte'], ['Cercle doré, balle', 'Balle'], ['sur cercle bleu', 'sur balle coupée'], ['la couleur du cercle', 'la couleur de la traînée'], ['attends que le cercle se ferme', 'attends que la balle arrive'], ['laisse le cercle se fermer', 'laisse venir la balle'], ['avant la fermeture du cercle', 'un peu avant l’arrivée de la balle'], ['pour le cercle doré', 'pour les balles hautes'], ['Vise le cercle avec', 'Va chercher la balle avec'], ['sur le cercle', 'sur la balle']];
 const mot = s => sv.rond === false && G.mode !== 'tuto' && typeof s === 'string' && /ercle/.test(s) ? SANS.reduce((t, [a, b]) => t.replace(a, b), s) : s; // cercle masqué : les conseils parlent de la balle
 export const txt = (e, s) => { e.textContent = mot(s); };
