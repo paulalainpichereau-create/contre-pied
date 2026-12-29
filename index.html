@@ -1,12 +1,14 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
-<title>Contre-pied</title>
+<title>Sidespin</title>
 <meta name="description" content="Tennis de table 3D au doigt, contre six adversaires ou à deux par simple lien.">
-<meta property="og:title" content="Contre-pied"><meta property="og:description" content="Un match de tennis de table ?">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#120f0e">
+<meta property="og:title" content="Sidespin"><meta property="og:description" content="Un match de tennis de table ?">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#16181d">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="preload" href="/fonts/barlow-condensed-600.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/big-shoulders-900.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="icon" type="image/svg+xml" href="/icone.svg">
 <link rel="stylesheet" href="/src/ui/style.css"></head><body>
 <div id="app">
  <div id="vig"></div>
@@ -16,10 +18,10 @@
  </div>
  <button id="pz" aria-label="Pause" hidden><i></i></button>
  <main id="home" class="sa">
-  <header><h1 id="logo">Contre-pied</h1><button class="ic" id="snd" aria-label="Son"></button></header>
+  <header><h1 id="logo">Sidespin</h1><button class="ic" id="snd" aria-label="Son"></button></header>
   <section id="who"><button id="pv">Précédent</button><div><h2 id="nm"></h2><p id="nk"></p></div><button id="nx">Suivant</button></section>
   <p id="tip"></p><ul class="med" id="md"></ul>
-  <button class="cta" id="go">Jouer</button><div class="two"><button class="sec" id="d2">À deux</button><button class="sec" id="ge">Ma raquette</button><button class="sec" id="tu">Entraînement</button><button class="sec" id="ro"></button><button class="sec" id="ti" hidden></button></div>
+  <button class="cta" id="go">Jouer</button><div class="two"><button class="sec" id="d2">À deux</button><button class="sec" id="tu">Entraînement</button><button class="sec" id="ge">Ma raquette</button><button class="sec" id="ro"></button><button class="sec" id="ti" hidden></button></div>
  </main>
  <section id="end" class="pan sa" hidden><h2></h2><p class="sc"></p><p id="adv" hidden></p><p id="obj" hidden></p><p id="gain"></p><div class="st"></div><ul class="med"></ul><button class="cta" id="e1"></button><div class="two"><button class="sec" id="e2"></button><button class="sec" id="e3">Revue du match</button></div></section>
 <section id="rev" hidden><header><button class="ic" id="r0" aria-label="Retour"></button><h2>Revue du match</h2></header><div class="rb"><p class="rs"></p><div class="rf rx"><h3>À travailler</h3><p></p></div><div class="rg rx"><h3>Ta force</h3><p></p></div><h3>Où tombent tes balles</h3><div class="rt"></div><div class="rz"></div><p class="rk"><i class="c"></i>parfaite<i></i>bonne<s></s>dehors</p><h3 class="rih">Où tu touches la balle</h3><div class="ri"></div><h3>Ton timing</h3><div class="rm"></div><div class="rp"></div><h3>Le fil du match</h3><div class="rl"></div></div><footer><p class="ro">Objectif du prochain match<b></b></p><button class="cta" id="r1"></button></footer></section>
