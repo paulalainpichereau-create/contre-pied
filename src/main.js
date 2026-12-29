@@ -1,26 +1,7 @@
 import './net/peerjs.js';
 import * as THREE from 'three';
 import { clamp, lerp } from './physics/outils.js';
-// ===== CONFIG =====
-const TB = { L: 1.37, W: 0.7625, H: 0.76, NET: 0.1525, R: 0.02 };
-const CAM = { x: 0, y: 2.2, z: 5.6, ty: 0.98, tz: -0.3, K: 0.215 };
-const CFG = {
-  G: 9.81, KD: 0.10, KM: 0.8, KS: 1.3, DT: 1 / 240,
-  target: 11,             // points pour gagner
-  swipe: 1.0,             // vitesse mini (largeurs d'écran/s) d'un vrai coup
-  hitR: 0.118,            // rayon de contact (largeur d'écran)
-  early: 0.15, late: 0.17,// fenêtre de frappe autour de l'instant idéal (s de jeu)
-  netLag: .13, netT: .85, // une frappe parfaite prend de vitesse
-  dropLag: .22,           // surprise de l'adversaire sur une amortie réussie (s)
-  lift: [.3, .3, .8], lat: [.3, .85], coupe: [.75, .35], gearFx: .28, rebond: .75, rPal: .072, gene: .9, // effets du joueur : lift, latéral, coupé ; part de la raquette par point d'effet
-  dropS: 2.7,             // vers le bas, sous cette vitesse : amortie
-  buffer: 130,            // geste mémorisé (ms)
-  tMin: .36, tSide: .55,  // temps minimal laissé au joueur (s) : au centre, puis en plus vers les bords
-  tHumain: .32, tVif: .24, tSmash: .20, tCourse: .62, // temps réel garanti : réagir, puis courir (s, s par largeur d'écran)
-  allonge: 1.25,          // portée d'une balle prise à bout de bras (x rayon de contact)
-  hitstop: 65,            // arrêt à l'impact, pendant lequel le geste est lu (ms)
-  zc: 1.55                // profondeur idéale de contact
-};
+import { TB, CAM, CFG, GEAR, gearSum, ZONE } from './physics/constants.js';
 // ===== NIVEAUX : les adversaires =====
 const OPPS = [
   { id: 'milo', name: 'Milo', nick: 'Le régulier', tip: 'Il renvoie tout au centre. Fais-le courir.', sr: 0, bz: -1.85, read: 0, gs: .78, tol: 1, strict: 1.05, speed: 1.8, pun: 0.6, vs: 1, react: 0.3, err: .035, pow: .35, top: .25, back: 0, side: 0, place: .4, smash: .1, skin: '#c98d6a', hair: 'short', hairC: '#2b1a12', shirt: '#d9d4c7', trim: '#c4432b', h: 1.0, medal: ['smash', 2, '2 smashs gagnants'] },
@@ -52,24 +33,6 @@ function normal(g, r) { // vitesse mesurée -> vitesse type du moteur, le sens d
   if (!r || !g.s) return g; const bas = g.y < -.35 * g.s; if (bas ? !r.d : !r.n) return g;
   const s = parPaliers(g.s, bas ? [[r.d, 1.4], [Math.sqrt(r.d * r.c), CFG.dropS], [r.c, 3.7]] : [[r.n, 2.2], [r.f, 3.9]]), k = s / g.s; return { x: g.x * k, y: g.y * k, s };
 }
-// ===== RAQUETTE : des compromis, chaque pièce donne et reprend =====  v vitesse, c contrôle, e effet, t toucher
-const GEAR = {
-  bois: [
-    { id: 'club', name: 'Cinq plis', txt: 'Équilibré, sans surprise', m: {}, col: '#d3a566' },
-    { id: 'tendre', name: 'Bois tendre', txt: 'Pardonne le mauvais timing', m: { v: -2, c: 2 }, col: '#ead2a0', from: 'viktor' },
-    { id: 'carbone', name: 'Carbone', full: 'bois carbone', txt: 'Très rapide, exige d’être précis', m: { v: 2, c: -2 }, col: '#3a3a3e', from: 'teo' },
-    { id: 'cypres', name: 'Cyprès', full: 'bois de cyprès', txt: 'Vif et doux, peu d’effet', m: { v: 1, t: 1, e: -2 }, col: '#c98a5c', from: 'iris' }],
-  rev: [
-    { id: 'lisse', name: 'Lisse', txt: 'Le revêtement de club', m: {} },
-    { id: 'picots', name: 'Picots', full: 'revêtement à picots', txt: 'Ignore les coupes adverses', m: { e: -2, c: 1, t: 1 }, from: 'ada' },
-    { id: 'adherent', name: 'Adhérent', full: 'revêtement adhérent', txt: 'Gros effets, mais sensible à ceux d’en face', m: { e: 2, v: -1, c: -1 }, from: 'suri' },
-    { id: 'tendu', name: 'Tendu', txt: 'Catapulte la balle, difficile à doser', m: { v: 1, e: 1, t: -1, c: -1 }, price: 220 }],
-  mousse: [
-    { id: 'moyenne', name: 'Moyenne', txt: 'Entre puissance et toucher', m: {} },
-    { id: 'fine', name: 'Fine', full: 'mousse fine', txt: 'Amorties et blocs précis', m: { t: 2, v: -2 }, from: 'milo' },
-    { id: 'epaisse', name: 'Épaisse', txt: 'Puissance, au détriment du toucher', m: { v: 2, t: -2 }, price: 120 }]
-};
-function gearSum(eq) { const r = { v: 0, c: 0, e: 0, t: 0 }; for (const k in GEAR) { const o = GEAR[k].find(o => o.id === (eq || {})[k]) || GEAR[k][0]; for (const a in o.m) r[a] += o.m[a]; } return r; }
 const GOLD = {
   milo: { nick: 'Le revanchard', tip: 'Il a progressé : il attaque tes balles molles.', set: { pow: .8, pun: 1.5, gs: .98, speed: 2.75, place: .7, contre: .5, kill: .4, smash: .6, react: .23 }, medal: ['smash', 3, '3 smashs gagnants'] },
   ada: { nick: 'La tisseuse', tip: 'Elle coupe et dévie : regarde la couleur du cercle.', set: { side: .55, contre: .8, speed: 2.95, err: .008, kill: .65 }, medal: ['cut', 8, '8 balles coupées par toi'] },
@@ -160,7 +123,6 @@ function solveServe(p, tx, tz, speed, sp) {
   return best;
 }
 function firstZ(path, z, dir, t0) { for (let i = Math.ceil(t0 / CFG.DT); i < path.n; i++) if (path.P[i * 3 + 2] * dir >= z) return i * CFG.DT; return 9; }
-const ZONE = .62; // amortie réussie : premier rebond à moins de 62 cm du filet
 const FIN = .50; // un coup gagnant adverse laisse deux fois moins de temps
 const plat = g => Math.abs(g.y) < .5 * Math.abs(g.x); // le doigt court sur le côté : il rejoint la balle, il ne frappe pas
 // ===== MOTEUR DE MATCH =====
