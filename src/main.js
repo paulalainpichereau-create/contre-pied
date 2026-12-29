@@ -1,6 +1,6 @@
 import './net/peerjs.js';
 import * as THREE from 'three';
-const clamp = (v, a, b) => v < a ? a : v > b ? b : v, lerp = (a, b, t) => a + (b - a) * t;
+import { clamp, lerp } from './physics/outils.js';
 // ===== CONFIG =====
 const TB = { L: 1.37, W: 0.7625, H: 0.76, NET: 0.1525, R: 0.02 };
 const CAM = { x: 0, y: 2.2, z: 5.6, ty: 0.98, tz: -0.3, K: 0.215 };
