@@ -27,6 +27,7 @@ export class Duel extends Game {
     this.launched = { p, v }; return super.launch(by, p, v, sp); }
   rate() { if (this.mode !== 'duel' || this.state !== 'rally' || !this.path) return 1; const heat = 1 + .3 * this.heat(); if (this.by === 1) return (this.inK || 1) * heat;
     const g = this.goal; if (!g || this.fault) return 1; const k = heat * g.real / (g.real / g.k + this.rtt / 1000), left = (g.tc - this.t) / (g.tc * .12); return k * clamp(left, 0, 1); }
+  avance(dt, ms) { if (this.mode !== 'voir') return super.avance(dt, ms); if (this.joueur) this.joueur(dt, ms); } // spectateur : le match est déjà joué, on l'affiche
   update(dt, ms) { this.now = ms; if (this.mode === 'duel') this.pump(ms); super.update(dt, ms); }
   hear(m) { if (m && typeof m === 'object' && m.n > this.seen && (!this.rx || m.n > this.rx.n)) this.rx = m; }
   pump(ms) {

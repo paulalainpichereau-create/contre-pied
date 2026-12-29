@@ -16,6 +16,7 @@ import { duo, P2P, codeOf, duoOpen, netTick } from './net/liaison.js';
 import { home, rondUI, sndUI } from './ui/menus.js';
 import { ouvreHabillage } from './ui/habillage.js';
 import { ouvreTournoi } from './ui/tournoi.js';
+import './ui/ligue.js';
 import './ui/revue.js';
 import './render/raquettes.js';
 import './ui/panneau-revue.js';
@@ -48,7 +49,7 @@ function step(dt, now) {
   // adversaire
   const inPath = G.path && G.by === 0, vu = G.vue(), b = vu.b, on = E.scr === 'play' || E.scr === 'pause', rt = G.state === 'oppserve' ? G.t : inPath ? G.t : 99;
   { const v = E.scr === 'org' ? 1 : E.scr === 'home' && $('#home').classList.contains('hab') ? 2 : 0; if (v !== E.vo) { E.vo = v; E.voH = 0; } if (v && E.voH !== Hh) { E.voH = Hh; v === 1 ? cam.setViewOffset(W, Hh, 0, Hh * .3, W, Hh) : cam.setViewOffset(W, Hh, -W * .23, -Hh * .015, W, Hh); } else if (!v && cam.view && cam.view.enabled) cam.clearViewOffset(); }
-  if (E.foe) { if (E.foe.sw && G.by === 1 && G.state === 'rally' && !E.foe.sw.rel) { E.foe.sw.rel = 1; E.foe.sw.tc = 0; } E.foe.update(sdt, G.opp.x, G.opp.z, { at: G.mode === 'duel' && on ? { x: G.opp.x, y: G.opp.y || 1 } : null, menu: !on && (E.scr === 'home' || E.scr === 'gear' || E.scr === 'duo'), rt: E.foe.sw && E.foe.sw.rel ? G.t : rt, ended: G.state === 'point', look: on ? b : cam.position, toss: G.state === 'oppserve' && G.tServe - G.t > .45 ? b : null }); }
+  if (E.foe) { if (E.foe.sw && G.by === 1 && G.state === 'rally' && !E.foe.sw.rel) { E.foe.sw.rel = 1; E.foe.sw.tc = 0; } E.foe.update(sdt, G.opp.x, G.opp.z, { at: (G.mode === 'duel' || G.mode === 'voir') && on ? { x: G.opp.x, y: G.opp.y || 1 } : null, menu: !on && (E.scr === 'home' || E.scr === 'gear' || E.scr === 'duo'), rt: E.foe.sw && E.foe.sw.rel ? G.t : rt, ended: G.state === 'point', look: on ? b : cam.position, toss: G.state === 'oppserve' && G.tServe - G.t > .45 ? b : null }); }
   // balle, ombre, traînée
   zone.visible = E.scr === 'play' && G.mode === 'tuto' && !!TUTO[G.step] && TUTO[G.step].key === 'drop'; if (zone.visible) zone.material.opacity = .56 + .12 * Math.sin(now / 260);
   ball.visible = blob.visible = on && b.y > -1; ball.position.set(b.x, b.y, b.z); const onT = Math.abs(b.x) < TB.W && Math.abs(b.z) < TB.L && b.y > TB.H - .02, gy = onT ? TB.H : 0, hgt = Math.max(0, b.y - gy); blob.position.set(b.x, gy + .006, b.z); blob.scale.setScalar(.7 + hgt * 1.1); blob.material.opacity = Math.max(.12, .95 - hgt * .8);
@@ -62,7 +63,7 @@ function step(dt, now) {
   if (mont) { me.position.set(.5, .98, 1.55); me.rotation.set(-.1, .25, -.3); me.scale.setScalar(.75); }
   // repère de frappe
   let rp = null, kf = 0, col = '#ffffff'; const pl = G.plan; if (on && G.by === 0 && G.state === 'rally' && pl && pl.side && G.t > pl.tc - (pl.fin ? .36 : .26)) { rp = { x: pl.side * Math.max(.12, Math.max(pl.u, pl.read || pl.blk || pl.easy ? .85 : 0) * G.cfg.place * .68), y: .98, z: 1.55 }; kf = 0; col = '#ff6f52'; } if (on && G.state === 'rally' && w) { const real = (w.tc - G.t); rp = w.p; kf = Math.max(0, real / .75); if (w.high) col = '#ffd23f'; else if (G.spinIn.t < -.3) col = '#6fb6e8'; else if (Math.abs(G.spinIn.s) > .3) col = '#8fd070'; } else if (on && G.state === 'myserve') { rp = b; kf = 0; }
-  { const rd = sv.rond !== false || G.mode === 'tuto'; ringA.visible = !!rp && rd; ringB.visible = !!rp && rd && kf > .02; } if (rp) { for (const o of [ringA, ringB]) { o.position.set(rp.x, rp.y, rp.z); o.quaternion.copy(cam.quaternion); o.material.color.set(col); } ringA.material.opacity = kf < 1 ? .95 : .55; ringB.scale.setScalar(1 + Math.min(1.6, kf) * 1.7); ringB.material.opacity = Math.max(0, .9 - kf * .45); }
+  { const rd = sv.rond !== false || G.mode === 'tuto'; if (G.mode === 'voir') rp = null; ringA.visible = !!rp && rd; ringB.visible = !!rp && rd && kf > .02; } if (rp) { for (const o of [ringA, ringB]) { o.position.set(rp.x, rp.y, rp.z); o.quaternion.copy(cam.quaternion); o.material.color.set(col); } ringA.material.opacity = kf < 1 ? .95 : .55; ringB.scale.setScalar(1 + Math.min(1.6, kf) * 1.7); ringB.material.opacity = Math.max(0, .9 - kf * .45); }
   ghost(now, rp, kf);
   // particules, filet, public, ambiance
   for (let i = 0; i < PN; i++) { const p = pV[i]; if (p.l > 0) { p.l -= live; p.y -= 3 * live; pP[i * 3] += p.x * live; pP[i * 3 + 1] += p.y * live; pP[i * 3 + 2] += p.z * live; if (p.l <= 0) pP[i * 3 + 1] = -9; } } pG.attributes.position.needsUpdate = true;

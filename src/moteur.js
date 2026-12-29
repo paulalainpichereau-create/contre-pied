@@ -8,3 +8,4 @@ export * from './physics/jeu.js';
 export * from './ai/adversaires.js';
 export * from './ai/entrainement.js';
 export * from './net/duel.js';
+export * from './ai/automate.js';
