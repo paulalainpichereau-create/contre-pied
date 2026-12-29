@@ -31,6 +31,7 @@ export class Arbitre {
     this.coups++; const path = simulate({ x: px, y: py, z: pz }, { x: vx, y: vy, z: vz }, { t: st, s: ss }), ev = path.ev.filter(e => e.type !== 'cord'); let i = 0, faute = null;
     if (sv) { if (!(ev[0] && ev[0].type === 'table' && ev[0].side === 1)) faute = 'service'; i = 1; }
     const e = ev[i]; if (!faute && !(e && e.type === 'table' && e.side === -1)) faute = path.ev.some(x => x.type === 'net') ? 'filet' : e && e.type === 'table' ? 'courte' : e && Math.abs(e.x) > TB.W && Math.abs(e.z) < TB.L + .1 ? 'à côté' : 'longue';
+    if (!faute && Array.isArray(m.f)) faute = { net: 'filet', wide: 'à côté', short: 'courte', serve: 'service' }[m.f[1]] || 'longue'; // au dixième de millimètre près, le téléphone l'a vue dehors : on croit celui qui avoue sa faute
     if (faute) { this.fin(1 - j, faute, ms); return true; }
     this.phase = 'vol'; this.par = j; this.t0 = ms; this.vol = { path, tb: e.t }; return true;
   }
