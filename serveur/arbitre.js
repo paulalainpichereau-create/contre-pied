@@ -18,11 +18,12 @@ export class Arbitre {
   refuse(j, quoi, ms) { this.suspect[j]++; this.emet({ k: 'refus', joueur: j, quoi }); this.fin(1 - j, 'refus', ms); return false; }
   recoit(j, m, ms) { // renvoie true si le message doit être relayé à l'autre joueur
     if (this.phase === 'fini' || !m || typeof m !== 'object' || !nb(m.n, 1, 1e6) || m.n <= this.vus[j]) return false; this.vus[j] = m.n; if (m.pt !== this.pt) return m.pt < this.pt ? false : true;
-    if (m.k === 'm') { if (this.phase === 'vol' && this.par !== j) { this.fin(this.par, 'manquée', ms); return true; } return false; }
-    if (m.k !== 's') return false; // « dehors » annoncé par le receveur : c'est l'arbitre qui décide, pas lui
+    if (m.k === 'm' || m.k === 'o') { // « manquée », ou « dehors » alors que l'arbitre l'a vue bonne : le point va au frappeur
+       if (this.phase === 'vol' && this.par !== j) { this.fin(this.par, 'manquée', ms); return true; } return false; }
+    if (m.k !== 's') return false;
     const sv = !!m.sv; if (sv ? this.phase !== 'service' || this.par !== j : this.phase !== 'vol' || this.par === j) return false; // pas son tour : ignoré
     if (!tri(m.p) || !tri(m.v) || !Array.isArray(m.sp) || m.sp.length !== 2) return this.refuse(j, 'format', ms);
-    const [px, py, pz] = m.p, [vx, vy, vz] = m.v, [st, ss] = m.sp; if (!nb(px, -2.2, 2.2) || !nb(py, .2, 2.6) || !nb(pz, .05, 3.4) || !nb(vx, -BORNES.vitesse, BORNES.vitesse) || !nb(vy, -BORNES.haut, BORNES.haut) || !nb(vz, -BORNES.vitesse, .5) || !nb(st, -BORNES.effetT, BORNES.effetT) || !nb(ss, -BORNES.effetS, BORNES.effetS)) return this.refuse(j, 'hors bornes', ms);
+    const [px, py, pz] = m.p, [vx, vy, vz] = m.v, [st, ss] = m.sp; if (!nb(px, -2.2, 2.2) || !nb(py, .02, 2.6) || !nb(pz, .05, 3.4) || !nb(vx, -BORNES.vitesse, BORNES.vitesse) || !nb(vy, -BORNES.haut, BORNES.haut) || !nb(vz, -BORNES.vitesse, .5) || !nb(st, -BORNES.effetT, BORNES.effetT) || !nb(ss, -BORNES.effetS, BORNES.effetS)) return this.refuse(j, 'hors bornes', ms);
     if (sv) { if (Math.hypot(px - .12, py - 1.02, pz - 1.55) > .2) return this.refuse(j, 'service déplacé', ms); }
     else { // la balle doit être là où elle passe vraiment, et y être arrivée depuis assez longtemps
       const P = this.vol.path; let best = 9, bt = 0; for (let t = this.vol.tb; t < 2.6; t += .01) { const q = P.at(t), d = Math.hypot(-q.x - px, q.y - py, -q.z - pz); if (d < best) { best = d; bt = t; } }
