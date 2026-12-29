@@ -5,15 +5,7 @@ import { TB, CAM, CFG, GEAR, gearSum, ZONE } from './physics/constants.js';
 import { project, unproject } from './physics/projection.js';
 import { simulate, flight, solve, solveServe, firstZ } from './physics/trajectoire.js';
 import { mediane, reglage, normal, plat } from './physics/geste.js';
-// ===== NIVEAUX : les adversaires =====
-const OPPS = [
-  { id: 'milo', name: 'Milo', nick: 'Le régulier', tip: 'Il renvoie tout au centre. Fais-le courir.', sr: 0, bz: -1.85, read: 0, gs: .78, tol: 1, strict: 1.05, speed: 1.8, pun: 0.6, vs: 1, react: 0.3, err: .035, pow: .35, top: .25, back: 0, side: 0, place: .4, smash: .1, skin: '#c98d6a', hair: 'short', hairC: '#2b1a12', shirt: '#d9d4c7', trim: '#c4432b', h: 1.0, medal: ['smash', 2, '2 smashs gagnants'] },
-  { id: 'ada', kill: 0.5, contre: 0.3, f: 1, name: 'Ada', nick: 'La coupeuse', tip: 'Elle défend de loin. Coupe court : balaye vers le bas.', sr: 0.9, bz: -2.4, read: 0.5, gs: 0.96, fair: 1, tol: .96, strict: 1, speed: 2.65, pun: 1.3, vs: 0.6, react: 0.21, err: .02, pow: 0.6, top: .1, back: .6, side: 0, place: .6, smash: .3, skin: '#e3b393', hair: 'bun', hairC: '#7a2f1b', shirt: '#2f7f79', trim: '#e9e3d3', h: .96, medal: ['cut', 5, '5 balles coupées par toi'] },
-  { id: 'teo', eq: 0.06, kill: 0.7, contre: 0.6, name: 'Téo', nick: 'Le cogneur', tip: 'Il punit les balles au centre, mais il court mal.', sr: 0, bz: -1.8, read: 0.6, gs: 1.05, fair: 0.82, tol: .92, strict: 1.1, speed: 3.0, pun: 2.0, vs: 1, react: 0.19, err: .035, pow: 1.0, top: .7, back: 0, side: 0, place: .75, smash: .8, skin: '#6b442e', hair: 'flat', hairC: '#15100d', shirt: '#c4432b', trim: '#1b1b1d', h: 1.06, medal: ['smash', 3, '3 smashs gagnants'] },
-  { id: 'suri', alt: 0.6, eq: 0.02, kill: 0.6, contre: 0.8, f: 1, name: 'Suri', nick: 'La magicienne', tip: 'Traînée verte : la balle dévie. Attaque dès qu’elle est haute.', sr: .75, bz: -1.85, read: 1, gs: 1.0, fair: 0.75, tol: .88, strict: 1.1, speed: 2.95, pun: 1.3, vs: 1, react: 0.18, err: .02, pow: 0.7, top: .3, back: .3, side: .85, place: .85, smash: .5, skin: '#a86f4c', hair: 'long', hairC: '#1a1412', shirt: '#dca43a', trim: '#3a2147', h: .95, medal: ['perfect', 12, '12 frappes parfaites'] },
-  { id: 'viktor', alt: 0.25, eq: 0, kill: 0.75, contre: 1.4, name: 'Viktor', nick: 'Le mur', tip: 'Il campe dans ton coin préféré. Promène-le de gauche à droite.', sr: 1, bz: -1.95, read: 1, gs: 1.0, fair: 0.68, tol: .8, strict: 1.08, speed: 3.15, pun: .85, vs: 2.2, react: 0.18, err: 0.004, pow: 0.7, top: .45, back: .4, side: .15, place: .75, smash: .55, skin: '#e8c3a6', hair: 'bald', hairC: '#c9a66b', shirt: '#394a5e', trim: '#d9d4c7', h: 1.08, medal: ['wrong', 2, '2 points à contre-pied'] },
-  { id: 'iris', alt: 1.3, eq: 0, kill: 0.75, contre: 1.0, f: 1, name: 'Iris', nick: 'La championne', tip: 'Elle lit le gauche-droite. Double un côté pour casser le rythme.', sr: 0.95, bz: -1.85, read: 1, gs: 1.08, fair: 0.66, tol: .8, strict: .95, speed: 3.65, pun: .85, vs: 1.2, react: 0.165, err: 0.006, pow: 0.9, top: .6, back: .35, side: .4, place: .95, smash: .6, skin: '#8a5a3d', hair: 'band', hairC: '#efe9da', shirt: '#17181b', trim: '#e2b04a', h: 1.0, medal: ['win', 5, '5 coups gagnants'] }
-];
+import { OPPS, GOLD } from './ai/adversaires.js';
 const TUTO = [ // cal : ce que la leçon mesure ; vise : la vitesse « type » que le jeu lui prête, pour que le coup réussisse quelle que soit la main
   { key: 'block', n: 2, text: 'Place la raquette sur le cercle', spin: 0, x: [-.3, .35] },
   { key: 'drive', n: 3, text: 'Balaye vers le haut quand le cercle se ferme', spin: 0, x: [.2, -.2], cal: 'n', vise: 2.2 },
@@ -24,14 +16,6 @@ const TUTO = [ // cal : ce que la leçon mesure ; vise : la vitesse « type » q
   { key: 'chop', n: 3, text: 'Encore vers le bas, mais tout doucement', spin: 0, x: [-.1, .2], cal: 'd', vise: 1.4 },
   { key: 'drop', n: 2, text: 'À toi : fais mourir la balle dans la zone dorée', spin: 0, x: [.1, -.15] }
 ];
-const GOLD = {
-  milo: { nick: 'Le revanchard', tip: 'Il a progressé : il attaque tes balles molles.', set: { pow: .8, pun: 1.5, gs: .98, speed: 2.75, place: .7, contre: .5, kill: .4, smash: .6, react: .23 }, medal: ['smash', 3, '3 smashs gagnants'] },
-  ada: { nick: 'La tisseuse', tip: 'Elle coupe et dévie : regarde la couleur du cercle.', set: { side: .55, contre: .8, speed: 2.95, err: .008, kill: .65 }, medal: ['cut', 8, '8 balles coupées par toi'] },
-  teo: { nick: 'Le canon', tip: 'Il vise les coins. Pose la raquette pour bloquer.', set: { place: 1, smash: 1, contre: .9, speed: 3.15, err: .012 }, medal: ['win', 5, '5 coups gagnants'] },
-  suri: { nick: 'L’illusionniste', tip: 'Un effet différent à chaque balle.', set: { back: .45, side: 1 }, medal: ['perfect', 18, '18 frappes parfaites'] },
-  viktor: { nick: 'La forteresse', tip: 'Il contre-attaque. Prends-le à contre-pied.', set: { top: .75, place: .85 }, medal: ['wrong', 3, '3 points à contre-pied'] },
-  iris: { nick: 'La légende', tip: 'Plus vite, plus loin, plus juste.', set: { gsx: .01 }, medal: ['rally', 20, '20 frappes dans un échange'] }
-};
 const FIN = .50; // un coup gagnant adverse laisse deux fois moins de temps
 // ===== MOTEUR DE MATCH =====
 class Game {
