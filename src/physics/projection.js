@@ -1,6 +1,6 @@
 // passage de la salle à l’écran (calcul pur, utile aussi au moteur pour lire le geste)
 import { CAM } from './constants.js';
-import { _c, _s } from '../main.js';
+import { _c, _s } from './trajectoire.js';
 export function project(x, y, z, aspect) {
   const dy = y - CAM.y, dz = CAM.z - z, d = dz * _c - dy * _s, u = dy * _c + dz * _s;
   return { x: .5 + .5 * (x - CAM.x) / d / CAM.K, y: aspect / 2 - .5 * u / d / CAM.K, d };
