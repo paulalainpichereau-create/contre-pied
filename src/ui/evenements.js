@@ -10,7 +10,8 @@ import { Player } from '../render/raquettes.js';
 import { burst } from '../render/effets.js';
 import { G, foeName } from './partie.js';
 import { txt, msg, hint, quick, WHY, TIP, pick, causeKill, CONSEIL, scoreUI } from './messages.js';
-import { home, endScreen, duelEnd } from '../main.js';
+import { duelEnd } from '../net/liaison.js';
+import { home, endScreen } from '../main.js';
 // ===== JEU : liaison moteur, rendu, interface =====
 let flash = 0, pausedAt = 0, lastFace = { x: 0, y: 0 }, coach = {};
 export function setFoe(i) { if (E.foe) E.foe.dispose(); E.foe = new Player(OPPS[i]); }
