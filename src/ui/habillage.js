@@ -64,4 +64,5 @@ PALETTES.forEach(([n, c]) => { const b = document.createElement('button'), i = d
 // Organisateur : page ouverte avec ?organisateur. Participant : lien #t=code, habillage lu sur le serveur.
 export async function ouvreHabillage() { const code = (location.hash.match(/^#t=([a-z0-9]{4,32})$/) || [])[1];
   if (code && SERVEUR) { try { const r = await fetch(`${SERVEUR}/privee/${code}`); if (r.ok) await pose((await r.json()).habillage); } catch (e) { } return; }
+  if (import.meta.env.MODE === 'claude') { $('#orgb').hidden = false; await pose(lire()); return; } // artefact d'essai : l'habillage est toujours accessible
   if (new URLSearchParams(location.search).has('organisateur')) { $('#orgb').hidden = false; await pose(lire()); organise(); } }
