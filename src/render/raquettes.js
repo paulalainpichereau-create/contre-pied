@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { v3, S, mat, mesh } from './scene.js';
-import { G } from '../main.js';
+import { G } from '../ui/partie.js';
 // ===== RENDU : les raquettes =====
 const UP = v3(0, 1, 0), _d = v3(), _q = new THREE.Quaternion();
 export function racketMesh(front = '#c9341f', back = '#1a1614', grip = '#2b4a5c', w = 1, h = 1, wood_ = '#d3a566', sponge = 1) { // lame vers +y, manche vers -y, face avant vers +z

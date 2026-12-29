@@ -4,7 +4,7 @@ import { TB, CAM, GEAR, gearSum } from './physics/constants.js';
 import { project, unproject } from './physics/projection.js';
 import { OPPS } from './ai/adversaires.js';
 import { TUTO } from './ai/entrainement.js';
-import { DUEL, Duel } from './net/duel.js';
+import { DUEL } from './net/duel.js';
 import { atterrit, butTxt, butTenu, revue } from './ui/revue.js';
 import { $, sv, info, COLORS, eq, has, nameOf, save, track, mk, maxT, circ, open } from './ui/sauvegarde.js';
 import { E } from './ui/etat.js';
@@ -12,10 +12,9 @@ import { AC, master, crowdG, audio, tone, SFX, buzz } from './ui/audio.js';
 import { app, v3, R, S, cam, spot, rimB, key, floor, net } from './render/scene.js';
 import { STYLE, Player, Robot } from './render/raquettes.js';
 import { ball, blob, TN, tG, tP, tC, trail, spinCol, me, myR, hero, buildMine, ringA, ringB, zone, PN, pG, pP, pV, burst } from './render/effets.js';
+import { G, foeName } from './ui/partie.js';
 // ===== JEU : liaison moteur, rendu, interface =====
 let flash = 0, pausedAt = 0, lastFace = { x: 0, y: 0 }, coach = {};
-export const G = new Duel({ emit: onEv, send: m => netSend(m) });
-const foeName = () => G.mode === 'duel' ? duo.name : G.mode === 'tuto' ? 'Le lance-balles' : OPPS[G.oi].name;
 const SANS = [['Cercle bleu, balle', 'Traînée bleue, balle'], ['Cercle vert', 'Traînée verte'], ['Cercle doré, balle', 'Balle'], ['sur cercle bleu', 'sur balle coupée'], ['la couleur du cercle', 'la couleur de la traînée'], ['attends que le cercle se ferme', 'attends que la balle arrive'], ['laisse le cercle se fermer', 'laisse venir la balle'], ['avant la fermeture du cercle', 'un peu avant l’arrivée de la balle'], ['pour le cercle doré', 'pour les balles hautes'], ['Vise le cercle avec', 'Va chercher la balle avec'], ['sur le cercle', 'sur la balle']];
 const mot = s => sv.rond === false && G.mode !== 'tuto' && typeof s === 'string' && /ercle/.test(s) ? SANS.reduce((t, [a, b]) => t.replace(a, b), s) : s; // cercle masqué : les conseils parlent de la balle
 const txt = (e, s) => { e.textContent = mot(s); };
@@ -32,7 +31,7 @@ const CONSEIL = { flood: 'Sous pression, cherche le bon moment avant la force : 
 function causeTxt() { const L = G.last || {}, n = foeName(); if (G.rally < 3) return 'Pose la raquette sur le cercle pour bloquer'; if (G.oppRead) return n + ' avait lu ton coup : varie'; if (L.kind === 'block') return 'Bloc trop mou : réattaque dès la balle suivante'; if (L.soft && !L.q) return (lastTau < 0 ? 'Ta frappe était trop tôt' : 'Ta frappe était trop tard') + ', donc molle'; if (L.soft) return 'Débordé : pose la raquette pour bloquer'; if (L.smash) return n + ' a bloqué ton smash : place-le ailleurs'; if (Math.abs(L.tx) < .25) return 'Balle trop centrée : vise un coin'; return 'Balle rapide : pose la raquette pour bloquer'; }
 let lastTau = 0;
 function scoreUI() { txt($('#s0'), G.score[0]); txt($('#s1'), G.score[1]); }
-function onEv(k, d) {
+export function onEv(k, d) {
   if (k === 'attend') { quick(foeName() + (d.alt ? ' prend ton rythme' : ' se décale'), '#ff8f42', { x: G.opp.x, y: 1.45, z: G.opp.z }); return; }
   if (k === 'serve') { $('#v0').classList.toggle('on', d.who === 0); $('#v1').classList.toggle('on', d.who === 1); if (d.who === 0 && (sv.nServe | 0) < 4) hint('Balaye la balle vers le haut pour servir', 'L’angle du geste donne la direction'); else hint(''); E.foe.mood = 0; const m = G.isMatchPoint(); if (m >= 0) { $('#ral').textContent = m ? 'Balle de match pour ' + foeName() : 'Balle de match pour toi'; $('#ral').classList.add('on'); SFX.heart(); } }
   else if (k === 'toss') { E.foe.mood = 0; E.foe.swing(d.t, { x: G.opp.x - .12, y: 1.05, z: G.opp.z + .48 }, 'top'); }
@@ -123,7 +122,7 @@ const revLog = () => { const n = k => sv.log.filter(l => l.k === k), r = n('revu
 let taps = []; $('#logo').addEventListener('pointerdown', () => { const n = Date.now(); taps = taps.filter(t => n - t < 4000); taps.push(n); if (taps.length >= 5) { taps = []; const f = sv.log.filter(l => l.k === 'fin'); $('#log pre').textContent = OPPS.map(o => { const a = f.filter(l => l.o === o.id); return a.length ? `${o.name} : ${a.length} matchs, ${a.filter(l => l.win).length} gagnés, ${Math.round(a.reduce((s, l) => s + l.s, 0) / a.length)} s en moyenne` : ''; }).filter(Boolean).join('\n') + revLog() + '\n\n' + JSON.stringify(sv.log); $('#log').hidden = false; } });
 $('#l1').onclick = () => { navigator.clipboard && navigator.clipboard.writeText($('#log pre').textContent).then(() => txt($('#l1'), 'Copié')).catch(() => { }); }; $('#l2').onclick = () => { $('#log').hidden = true; txt($('#l1'), 'Copier'); };
 // ===== À DEUX : tout passe par l'état de présence de chacun (dernier état = vérité, rien à rejouer) =====
-const duo = { on: false, room: null, tried: false, peer: null, name: 'Adversaire', inv: null, gm: 0, rv: 0, k: Math.floor(Math.random() * 1e9), msg: null, lost: 0, playing: false, pz: false };
+export const duo = { on: false, room: null, tried: false, peer: null, name: 'Adversaire', inv: null, gm: 0, rv: 0, k: Math.floor(Math.random() * 1e9), msg: null, lost: 0, playing: false, pz: false };
 const clean = (v, d) => (typeof v === 'string' ? v.replace(/[^\p{L}\p{N} .'-]/gu, '').trim().slice(0, 14) : '') || d;
 const okCol = v => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : '#2767b8';
 // Hors de Claude : liaison directe entre les deux téléphones (PeerJS), ouverte par un lien. Même interface que la salle de Claude.
@@ -144,7 +143,7 @@ const newCode = () => { const a = new Uint32Array(6); crypto.getRandomValues(a);
 async function envoyer() { audio(); duo.note = ''; const b = $('#mk'); if (!duo.room) { lineOpen(newCode(), true); return; } const u = lien(); try { if (navigator.share) { await navigator.share({ title: 'Contre-pied', text: 'Un match de tennis de table ?', url: u }); return; } } catch (e) { if (e && e.name === 'AbortError') return; } try { await navigator.clipboard.writeText(u); txt(b, 'Lien copié'); setTimeout(() => { duo.sig = ''; duoUI(); }, 1600); } catch (e) { $('#lk').select(); } }
 async function duoRoom() { if (P2P) { const c = codeOf(); if (c && !duo.room) lineOpen(c, false); return; } if (duo.tried) return; duo.tried = true; duoUI(); try { duo.room = window.claude && window.claude.use ? await window.claude.use('room') : null; } catch (e) { duo.room = null; } if (duo.room) { duo.room.onPeers(({ peers }) => netPeers(peers), () => { duo.room = null; duoUI(); }); duo.room.onConnection(() => duoUI(), () => { }); if (duo.on) netPut(); } duoUI(); }
 function netPut() { if (!duo.room) return; const e = eq(), me = duo.on ? { nm: clean(sv.nm, 'Joueur'), c: (COLORS[e.col] || COLORS[0])[0], wd: (GEAR.bois.find(o => o.id === e.bois) || GEAR.bois[0]).col, k: duo.k, inv: duo.inv, gm: duo.gm, rv: duo.rv, pz: duo.pz ? 1 : 0, at: duo.at || null, m: duo.msg, pl: duo.playing ? 1 : 0 } : null; Promise.resolve(duo.room.presence({ duel: me })).catch(() => { }); }
-function netSend(m) { duo.msg = { ...m, gm: duo.gm }; netPut(); }
+export function netSend(m) { duo.msg = { ...m, gm: duo.gm }; netPut(); }
 const others = ps => ps.filter(p => !p.sameTab && p.kind === 'viewer' && p.presence && p.presence.duel && typeof p.presence.duel === 'object');
 function netPeers(ps) {
   const L = others(ps), mine = ps.find(p => p.sameTab); duo.list = L; duo.me = mine ? mine.peer : duo.me; if (!duo.on) return;
