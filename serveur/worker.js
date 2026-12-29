@@ -2,7 +2,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { Arbitre } from './arbitre.js';
 import { DEPART, nouvelleCote, tableau, nomPropre, habillage, robots } from './classement.js';
-const ligueUnique = env => { const E = env.LIGUE.jurisdiction('eu'); return E.get(E.idFromName('unique')); }; // les données des joueurs restent dans l'Union européenne
+const ligueUnique = env => { const E = env.LOCAL ? env.LIGUE : env.LIGUE.jurisdiction('eu'); return E.get(E.idFromName('unique')); }; // les données des joueurs restent dans l'Union européenne (LOCAL : tests sur ordinateur, où cette option n'existe pas)
 const hex = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => b.toString(16).padStart(2, '0')).join('');
 const empreinte = async s => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
 
