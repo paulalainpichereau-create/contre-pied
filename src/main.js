@@ -2,6 +2,7 @@ import './net/peerjs.js';
 import * as THREE from 'three';
 import { clamp, lerp } from './physics/outils.js';
 import { TB, CAM, CFG, GEAR, gearSum, ZONE } from './physics/constants.js';
+import { project, unproject } from './physics/projection.js';
 // ===== NIVEAUX : les adversaires =====
 const OPPS = [
   { id: 'milo', name: 'Milo', nick: 'Le régulier', tip: 'Il renvoie tout au centre. Fais-le courir.', sr: 0, bz: -1.85, read: 0, gs: .78, tol: 1, strict: 1.05, speed: 1.8, pun: 0.6, vs: 1, react: 0.3, err: .035, pow: .35, top: .25, back: 0, side: 0, place: .4, smash: .1, skin: '#c98d6a', hair: 'short', hairC: '#2b1a12', shirt: '#d9d4c7', trim: '#c4432b', h: 1.0, medal: ['smash', 2, '2 smashs gagnants'] },
@@ -42,16 +43,7 @@ const GOLD = {
   iris: { nick: 'La légende', tip: 'Plus vite, plus loin, plus juste.', set: { gsx: .01 }, medal: ['rally', 20, '20 frappes dans un échange'] }
 };
 // ===== CAMERA : projection commune au jeu et au rendu =====
-const _p = Math.atan2(CAM.y - CAM.ty, CAM.z - CAM.tz), _c = Math.cos(_p), _s = Math.sin(_p);
-function project(x, y, z, aspect) {
-  const dy = y - CAM.y, dz = CAM.z - z, d = dz * _c - dy * _s, u = dy * _c + dz * _s;
-  return { x: .5 + .5 * (x - CAM.x) / d / CAM.K, y: aspect / 2 - .5 * u / d / CAM.K, d };
-}
-function unproject(sx, sy, z, aspect) {
-  const a = (sx - .5) * 2 * CAM.K, b = (aspect / 2 - sy) * 2 * CAM.K; // direction caméra (a, b, 1)
-  const ry = b * _c - _s, rz = b * _s + _c, k = (CAM.z - z) / rz;
-  return { x: CAM.x + a * k, y: CAM.y + ry * k, z };
-}
+export const _p = Math.atan2(CAM.y - CAM.ty, CAM.z - CAM.tz), _c = Math.cos(_p), _s = Math.sin(_p);
 // ===== PHYSIQUE =====
 function deriv(b) {
   const v = Math.hypot(b.vx, b.vy, b.vz), h = Math.hypot(b.vx, b.vz) || 1e-6, D = CFG.DT;
