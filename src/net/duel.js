@@ -1,0 +1,51 @@
+import { clamp } from '../physics/outils.js';
+import { TB, CFG } from '../physics/constants.js';
+import { project } from '../physics/projection.js';
+import { simulate, firstZ } from '../physics/trajectoire.js';
+import { Game } from '../physics/jeu.js';
+// ===== DUEL EN LIGNE : chaque téléphone est « moi » en bas, la balle de l'autre arrive en miroir =====
+// Celui qui frappe envoie sa trajectoire ; celui qui reçoit dit s'il l'a ratée. Le délai du réseau est caché dans le vol de la balle.
+export const DUEL = { id: 'duo', name: '', gs: .92, tol: .86, strict: 1.25, speed: 2, react: .2, bz: -1.85, read: 0, sr: 0, pun: 0, vs: 1, err: 0, place: .8, pow: .3 };
+const num = (v, a, b) => clamp(Number.isFinite(+v) ? +v : 0, a, b), r4 = v => Math.round(v * 1e4) / 1e4;
+export class Duel extends Game {
+  constructor(o) { super(o); this.send = o.send || (() => { }); this.rtt = 120; }
+  startDuel(first) { this.mode = 'duel'; this.cfg = DUEL; this.oi = -1; this.tier = 0; this.first = first; this.score = [0, 0]; this.seen = 0; this.out = 0; this.rx = null; this.remote = { x: 0, y: 1 };
+    this.stats = { rally: 0, perfect: 0, smash: 0, cut: 0, wrong: 0, win: 0, lift: 0, hits: 0, faults: {}, points: 0 }; this.opp.x = 0; this.opp.z = -1.85; this.hist = []; this.guess = null; this.nextPoint(); }
+  get pt() { return this.score[0] + this.score[1]; }
+  nextPoint() { super.nextPoint(); if (this.mode === 'duel') { this.oppGoal = null; this.tail = null; if (this.state === 'oppserve') this.tServe = Infinity; } }
+  msg(o) { this.send({ n: ++this.out, pt: this.pt, sc: [...this.score], ...o }); }
+  // temps réel (ms) entre la frappe et l'instant idéal de l'autre, identique sur les deux téléphones
+  heat() { return clamp((this.rally - 2) / 8, 0, 1.7); } // l'échange s'emballe : balles plus rapides, moins de temps
+  pace(path, w, hard) { const gs = this.cfg.gs * (1 + Math.min(.16, this.rally * .012)) * (1 + .3 * this.heat()), q = path.at(w.tc), off = Math.abs(project(q.x, 1, CFG.zc, 2.16).x - .5), real = w.tc / gs, need = Math.max((CFG.tMin + CFG.tSide * off) * (hard ? .58 - .08 * this.heat() : .84 - .26 * this.heat()), ((hard ? CFG.tVif : CFG.tHumain) + CFG.tCourse * off) * (1 - .22 * this.heat())); return { real, k: Math.min(1, real / need) }; }
+  planOpp(w, pw, sp) { if (this.mode !== 'duel') return super.planOpp(w, pw, sp, null);
+    const P = this.path.P, D = CFG.DT, b = this.launched, sm = !this.isServe && this.last && this.last.smash; this.plan = null; this.oppGoal = null; this.wrong = !!w && Math.abs(w.p.x + this.remote.x * 1) > .75;
+    this.msg({ k: 's', p: [b.p.x, b.p.y, b.p.z].map(r4), v: [b.v.x, b.v.y, b.v.z].map(r4), sp: [r4(sp.t), r4(sp.s)], sv: this.isServe ? 1 : 0, f: this.fault ? [r4(this.fault.t), this.fault.why] : 0, pw: r4(Math.min(1, pw)), sm: sm ? 1 : 0, dt: Math.round(this.now - (this.tRecv || this.now)), r: this.rally });
+    this.tSent = this.now; this.goal = w ? { tc: w.tc, ...this.pace(this.path, w, sm) } : null; }
+  launch(by, p, v, sp) {
+    if (by === 0 && this.mode === 'duel') for (let i = 0; i < 4; i++) { // jamais au ras de l'écran de l'autre
+      const pa = simulate(p, v, sp, 1.9), e = pa.ev.filter(e => e.type === 'table' && e.side < 0)[0]; if (!e || Math.abs(e.x) > TB.W) break; const t = firstZ(pa, CFG.zc, -1, e.t); if (t > 1.9) break; const x = pa.at(t).x; if (Math.abs(x) <= .62) break; v = { ...v, x: v.x - Math.sign(x) * (Math.abs(x) - .58) / t }; }
+    this.launched = { p, v }; return super.launch(by, p, v, sp); }
+  rate() { if (this.mode !== 'duel' || this.state !== 'rally' || !this.path) return 1; const heat = 1 + .3 * this.heat(); if (this.by === 1) return (this.inK || 1) * heat;
+    const g = this.goal; if (!g || this.fault) return 1; const k = heat * g.real / (g.real / g.k + this.rtt / 1000), left = (g.tc - this.t) / (g.tc * .12); return k * clamp(left, 0, 1); }
+  update(dt, ms) { this.now = ms; if (this.mode === 'duel') this.pump(ms); super.update(dt, ms); }
+  hear(m) { if (m && typeof m === 'object' && m.n > this.seen && (!this.rx || m.n > this.rx.n)) this.rx = m; }
+  pump(ms) {
+    const m = this.rx; if (!m || this.pend || this.state === 'over') return; this.rx = null; this.seen = m.n;
+    const pt = num(m.pt, 0, 200) | 0; if (pt < this.pt) return;
+    if (pt > this.pt) { const sc = Array.isArray(m.sc) ? m.sc : [0, 0]; this.score = [num(sc[1], 0, 99) | 0, num(sc[0], 0, 99) | 0]; this.nextPoint(); } else if (this.state === 'point') this.nextPoint();
+    if (m.k === 'm') { if (this.state === 'rally' && this.by === 0) { this.t = Math.max(this.t, this.goal ? this.goal.tc : 0); super.endPoint(0, 'winner'); } return; }
+    if (m.k === 'o') { if (this.state === 'rally') super.endPoint(1, 'long'); return; }
+    if (m.k !== 's') return;
+    if (this.tSent && !m.sv) { const x = ms - this.tSent - num(m.dt, 0, 9000); if (x > 0 && x < 3000) this.rtt = clamp(this.rtt * .7 + x * .3, 20, 900); }
+    const a = m.p || [], v = m.v || [], q = m.sp || [], p = { x: -num(a[0], -2, 2), y: num(a[1], .3, 2.5), z: -num(a[2], -.2, 2.6) }, prev = { ...this.ball };
+    this.rally = num(m.r, 1, 999) | 0; this.isServe = !!m.sv; const sp = { t: num(q[0], -2, 2), s: -num(q[1], -2, 2) };
+    const w = this.launch(1, p, { x: -num(v[0], -20, 20), y: num(v[1], -12, 12), z: -num(v[2], -25, 5) }, sp); this.isServe = false; this.tRecv = ms; this.inP = m.sm ? 1 : Math.min(1, num(m.pw, 0, 1) + .5 * this.heat()); this.inK = 1; this.stats.rally = Math.max(this.stats.rally, this.rally);
+    if (m.f) { this.fault = { t: num(m.f[0], .05, 3), why: String(m.f[1]).slice(0, 8) }; this.wait = null; } else if (w) { this.fault = null; this.wait = w; w.high = w.p.y >= 1.07 && !m.sv; this.inK = this.pace(this.path, w, !!m.sm).k; } else { this.msg({ k: 'o' }); }
+    this.tail = prev.y > 0 && Math.hypot(prev.x - p.x, prev.z - p.z) < 1.6 ? { x: prev.x - p.x, y: prev.y - p.y, z: prev.z - p.z } : null;
+    this.emit('hit', { by: 1, p: num(m.pw, 0, 1), sp, smash: !!m.sm, serve: !!m.sv, pos: p, duel: true });
+  }
+  endPoint(who, why) { if (this.mode === 'duel' && who === 1 && this.by === 1 && this.fault && this.fault.mine) this.msg({ k: 'm' }); super.endPoint(who, why); }
+  tick(dt, ...a) { super.tick(dt, ...a); if (this.mode === 'duel' && this.by === 1 && this.tail && this.state === 'rally' && this.t < .16) { const k = (1 - this.t / .16) ** 2; this.ball.x += this.tail.x * k; this.ball.y += this.tail.y * k; this.ball.z += this.tail.z * k; } }
+  moveOpp(dt) { if (this.mode !== 'duel') return super.moveOpp(dt); const o = this.opp, k = 1 - Math.exp(-dt * 14); o.x += (-this.remote.x - o.x) * k; o.y = (o.y || 1) + (this.remote.y - (o.y || 1)) * k; o.z += (-1.85 - o.z) * k; }
+  waiting(ms) { return this.mode === 'duel' && ((this.state === 'rally' && this.by === 0 && !this.fault && ms - this.tSent > 2600) || (this.state === 'oppserve' && this.t > 9)); }
+}
