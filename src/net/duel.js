@@ -37,7 +37,7 @@ export class Duel extends Game {
     if (m.k === 'o') { if (this.state === 'rally') super.endPoint(1, 'long'); return; }
     if (m.k !== 's') return;
     if (this.tSent && !m.sv) { const x = ms - this.tSent - num(m.dt, 0, 9000); if (x > 0 && x < 3000) this.rtt = clamp(this.rtt * .7 + x * .3, 20, 900); }
-    const a = m.p || [], v = m.v || [], q = m.sp || [], p = { x: -num(a[0], -2, 2), y: num(a[1], .3, 2.5), z: -num(a[2], -.2, 2.6) }, prev = { ...this.ball };
+    const a = m.p || [], v = m.v || [], q = m.sp || [], p = { x: -num(a[0], -2, 2), y: num(a[1], .02, 2.6), z: -num(a[2], -.2, 3.4) }, prev = { ...this.ball };
     this.rally = num(m.r, 1, 999) | 0; this.isServe = !!m.sv; const sp = { t: num(q[0], -2, 2), s: -num(q[1], -2, 2) };
     const w = this.launch(1, p, { x: -num(v[0], -20, 20), y: num(v[1], -12, 12), z: -num(v[2], -25, 5) }, sp); this.isServe = false; this.tRecv = ms; this.inP = m.sm ? 1 : Math.min(1, num(m.pw, 0, 1) + .5 * this.heat()); this.inK = 1; this.stats.rally = Math.max(this.stats.rally, this.rally);
     if (m.f) { this.fault = { t: num(m.f[0], .05, 3), why: String(m.f[1]).slice(0, 8) }; this.wait = null; } else if (w) { this.fault = null; this.wait = w; w.high = w.p.y >= 1.07 && !m.sv; this.inK = this.pace(this.path, w, !!m.sm).k; } else { this.msg({ k: 'o' }); }
