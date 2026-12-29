@@ -3,6 +3,7 @@
 import { habillage as controle } from '../../serveur/classement.js';
 import { floor, habilleSalle } from '../render/scene.js';
 import { raquetteTournoi } from '../render/effets.js';
+import { couleurFoule } from '../render/foule.js';
 import { $ } from './sauvegarde.js';
 import { E } from './etat.js';
 import { txt } from './messages.js';
@@ -19,7 +20,7 @@ const toile = (w, h) => { const c = document.createElement('canvas'); c.width = 
 export function peins(or) { // appelé par decor() à chaque changement d'écran
   const s = document.documentElement.style, h = H && lisible(H); s.setProperty('--red', h ? h.sol : or ? '#1d4f86' : '#b23a22'); s.setProperty('--mur', h ? h.table : '#1f6f86'); s.setProperty('--gold', h ? h.accent : '#ffd23f'); s.setProperty('--btn', h ? h.bouton : '#ffd23f'); s.setProperty('--btx', h ? h.texte : '#16181d'); s.setProperty('--lis', lisere(h ? h.accent : '#ffd23f'));
   floor.material.color.set(h ? eteint(h.sol, .57) : or ? '#163c6b' : '#8a2413'); habilleSalle(h && { ...h, table3d: eteint(h.table, .43), img, imgs, fam: FAM[h.police], cleImg: [h.logo, ...h.partenaires].map(v => v ? v.length + v.slice(-32) : '').join() });
-  raquetteTournoi(h && h.raquette); $('#tabs [data-t=col]').hidden = !!(h && h.raquette); $('#tabs').style.gridTemplateColumns = h && h.raquette ? '1fr 1.3fr 1fr' : ''; s.setProperty('--titre', h ? FAM[h.police] : 'BS'); s.setProperty('--kn', h ? KN[h.police] : 1); s.setProperty('--kb', h ? 1 + (KN[h.police] - 1) * .5 : 1); s.setProperty('--ray', h ? RAY[h.forme] : '6px'); h ? document.documentElement.dataset.forme = h.forme : delete document.documentElement.dataset.forme;
+  couleurFoule(h ? h.accent : or ? '#ffcf6b' : '#ffd23f', { arene: '#07080b', club: '#1a110c' }[h && h.salle] || '#16181d'); raquetteTournoi(h && h.raquette); $('#tabs [data-t=col]').hidden = !!(h && h.raquette); $('#tabs').style.gridTemplateColumns = h && h.raquette ? '1fr 1.3fr 1fr' : ''; s.setProperty('--titre', h ? FAM[h.police] : 'BS'); s.setProperty('--kn', h ? KN[h.police] : 1); s.setProperty('--kb', h ? 1 + (KN[h.police] - 1) * .5 : 1); s.setProperty('--ray', h ? RAY[h.forme] : '6px'); h ? document.documentElement.dataset.forme = h.forme : delete document.documentElement.dataset.forme;
   { const z = $('#fp'); z.textContent = ''; if (h) for (const v of h.partenaires) { const i = new Image(); i.alt = 'Partenaire'; i.src = v; z.append(i); } }
   const t = $('#logo'); $('#home').classList.toggle('hab', !!h); t.textContent = h ? h.nom : 'Sidespin'; if (h) { const p = document.createElement('small'); p.textContent = 'sur Sidespin'; t.append(p); t.style.setProperty('--ht', h.nom.length > 26 ? '30px' : h.nom.length > 14 ? '38px' : '50px'); }
   for (const i of [$('#lg'), $('#fm img')]) { i.hidden = !(h && img); if (h && img) { i.src = h.logo; i.classList.toggle('pl', plaque); } } $('#mot').hidden = !(h && h.message); txt($('#mot'), h ? h.message : ''); $('#fm').hidden = !h; txt($('#fm p'), h ? h.nom : '');

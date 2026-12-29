@@ -7,6 +7,7 @@ import { E } from './ui/etat.js';
 import { crowdG } from './ui/audio.js';
 import { app, v3, R, S, cam, spot, key, net } from './render/scene.js';
 import { ball, blob, TN, tG, tP, tC, trail, spinCol, me, myR, hero, ringA, ringB, zone, PN, pG, pP, pV } from './render/effets.js';
+import { foule, vitFoule } from './render/foule.js';
 import { G } from './ui/partie.js';
 import { txt, hint } from './ui/messages.js';
 import { servUI } from './ui/service.js';
@@ -65,7 +66,7 @@ function step(dt, now) {
   // particules, filet, public, ambiance
   for (let i = 0; i < PN; i++) { const p = pV[i]; if (p.l > 0) { p.l -= live; p.y -= 3 * live; pP[i * 3] += p.x * live; pP[i * 3 + 1] += p.y * live; pP[i * 3 + 2] += p.z * live; if (p.l <= 0) pP[i * 3 + 1] = -9; } } pG.attributes.position.needsUpdate = true;
   if (net.userData.k > .02) { net.userData.k *= Math.exp(-dt * 6); const p = net.geometry.attributes.position, q = net.userData.k * Math.cos(now * .03) * .06; for (let i = 0; i < p.count; i++) p.setZ(i, q * Math.exp(-((p.getX(i) - net.userData.x) ** 2) * 18)); p.needsUpdate = true; }
-  const exc = G.state === 'point' && G.mode === 'match' ? 1 : Math.min(1, (G.rally || 0) / 14); if (crowdG) crowdG.gain.value += ((on ? .02 + exc * .07 : .012) - crowdG.gain.value) * .05;
+  const exc = G.state === 'point' && G.mode === 'match' ? 1 : Math.min(1, (G.rally || 0) / 14); { const pub = !(on && G.mode === 'tuto'); foule.visible = pub; if (pub) vitFoule(dt, on ? Math.min(1, (G.rally || 0) / 12) : 0, qual, on ? .3 + .1 * Math.min(1, Math.max(0, G.state === 'point' ? 1 : 0)) : E.scr === 'home' && !$('#home').classList.contains('hab') ? .3 : .2); } if (crowdG) crowdG.gain.value += ((G.mode === 'tuto' && on ? 0 : on ? .05 + exc * .16 : .03) - crowdG.gain.value) * .05;
   key.intensity = lerp(1.25, .55, k);
 }
 function ghost(now, rp, kf) { // main fantôme : montre le geste attendu
