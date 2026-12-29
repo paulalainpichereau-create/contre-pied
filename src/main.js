@@ -8,6 +8,7 @@ import { TUTO } from './ai/entrainement.js';
 import { DUEL, Duel } from './net/duel.js';
 import { atterrit, butTxt, butTenu, revue } from './ui/revue.js';
 import { $, sv, info, COLORS, eq, has, nameOf, save, track, mk, maxT, circ, open } from './ui/sauvegarde.js';
+import { E } from './ui/etat.js';
 // ===== AUDIO : tout est synthétisé =====
 let AC, master, crowdG, noiseB;
 function audio() {
@@ -28,21 +29,6 @@ const SFX = {
   ooh() { noise(380, 2.5, .4, .7); }, armed() { [523, 659, 784].forEach((f, i) => tone(f, .14, .4, i * .07)); }, ok() { tone(784, .16, .2); tone(1047, .16, .3, .1); }, heart() { tone(62, .7, .16); tone(56, .5, .2, .22); }
 };
 const buzz = m => { try { sv.snd && navigator.vibrate && navigator.vibrate(m); } catch (e) { } };
-// état partagé entre les écrans
-export const E = {
-  scr: 'home',
-  sel: Math.min(sv.sel | 0, OPPS.length - 1),
-  foe: null,
-  shake: 0,
-  camK: 0,
-  vueK: 0,
-  t0: 0,
-  hintT: 0,
-  tally: {},
-  J: { coups: [], points: [] },
-  revJoue: () => { },
-  svK: ''
-};
 // ===== RENDU : scène =====
 const app = $('#app'), V3 = THREE.Vector3, v3 = (x, y, z) => new V3(x, y, z);
 const R = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); app.prepend(R.domElement);
