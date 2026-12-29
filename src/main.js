@@ -16,6 +16,7 @@ import { txt, msg, hint, raz, CONSEIL, scoreUI } from './ui/messages.js';
 import { revPrete, revFerme, revOuvre } from './ui/panneau-revue.js';
 import { servUI } from './ui/service.js';
 import { setFoe } from './ui/evenements.js';
+import { OFF, GAIN } from './input/doigt.js';
 import './ui/revue.js';
 function show(s) { E.scr = s; $('#home').hidden = s !== 'home'; $('#end').hidden = s !== 'end'; $('#pause').hidden = s !== 'pause'; $('#gear').hidden = s !== 'gear'; $('#duo').hidden = s !== 'duo'; revFerme(); if (s === 'home') $('#e1').disabled = false; hero.visible = s === 'gear' || s === 'duo'; if (E.foe) E.foe.root.visible = s !== 'gear' && s !== 'duo'; $('#hud').hidden = !(s === 'play' || s === 'pause'); $('#pz').hidden = s !== 'play'; }
 function medals(ul, i, fresh = []) { const o = info(i), m = sv.med[mk(i)] || []; ul.textContent = ''; ['Gagner le match', '7 points encaissés au plus', o.medal[2]].forEach((t, j) => { const l = document.createElement('li'); l.textContent = t; if (m[j]) l.className = 'ok' + (fresh.includes(j) ? ' new' : ''); ul.append(l); }); }
@@ -108,14 +109,6 @@ function netTick(now) { // ma raquette, douze fois par seconde
   if (duo.lost && w - duo.lost > 7000) { // parti pour de bon
     const n = duo.name; home(); duoOpen(); duo.note = n + ' a quitté le match. '; txt($('#stt'), duo.note); return; }
   if (E.scr === 'play' && (duo.lost || duo.away || G.waiting(w))) { hint(duo.lost ? 'Connexion perdue…' : duo.away ? duo.name + ' est en pause' : 'En attente de ' + duo.name + '…'); E.hintT = .4; } }
-// --- le doigt : la raquette flotte au-dessus pour rester visible ---
-let pid = null; const OFF = .17; const GAIN = 1.28; // le doigt n'a jamais besoin d'aller jusqu'au bord
-function pt(e) { const b = app.getBoundingClientRect(), w = b.width; const fx = (e.clientX - b.left) / w; return [e.pointerType === 'mouse' ? fx : Math.max(.01, Math.min(.99, .5 + (fx - .5) * GAIN)), (e.clientY - b.top) / w - (e.pointerType === 'mouse' ? 0 : OFF)]; }
-function feed(e, down) { const L = e.getCoalescedEvents && e.type === 'pointermove' ? e.getCoalescedEvents() : null; for (const c of L && L.length ? L : [e]) { const [x, y] = pt(c); G.input(x, y, c.timeStamp || performance.now(), down); } }
-app.addEventListener('pointerdown', e => { if (E.scr !== 'play' || e.target.closest('button')) return; audio(); pid = e.pointerId; feed(e, true); });
-addEventListener('pointermove', e => { if (E.scr === 'play' && (e.pointerId === pid || (e.pointerType === 'mouse' && pid === null))) feed(e, true); });
-for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (e.pointerId === pid) { if (e.pointerType !== 'mouse') G.input(0, 0, 0, false); pid = null; } });
-app.addEventListener('contextmenu', e => e.preventDefault()); app.addEventListener('touchmove', e => { if (!e.target.closest('#log,#parts')) e.preventDefault(); }, { passive: false });
 // ===== BOUCLE DE RENDU =====
 let W = 0, Hh = 0, qual = 2, slowN = 0, fpsA = 16;
 function applyQ() { R.setPixelRatio(Math.min(devicePixelRatio || 1, qual === 2 ? 2 : qual === 1 ? 1.4 : 1)); R.shadowMap.enabled = spot.castShadow = qual > 0; S.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.needsUpdate = true); }); W = 0; }
