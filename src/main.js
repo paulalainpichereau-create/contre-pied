@@ -15,6 +15,7 @@ import { ball, blob, TN, tG, tP, tC, trail, spinCol, me, myR, hero, buildMine, r
 import { G, foeName } from './ui/partie.js';
 import { txt, msg, hint, quick, WHY, TIP, pick, causeKill, raz, CONSEIL, scoreUI } from './ui/messages.js';
 import { revPrete, revFerme, revOuvre } from './ui/panneau-revue.js';
+import { servUI } from './ui/service.js';
 // ===== JEU : liaison moteur, rendu, interface =====
 let flash = 0, pausedAt = 0, lastFace = { x: 0, y: 0 }, coach = {};
 function setFoe(i) { if (E.foe) E.foe.dispose(); E.foe = new Player(OPPS[i]); }
@@ -78,11 +79,6 @@ function endScreen(d) {
   const nx = d.win && !last, gold = d.win && last; if (nx) sv.sel = G.oi + 1; txt($('#e1'), gold ? (maxT() > was ? 'Ouvrir le ' : 'Passer au ') + circ((sv.tier | 0) + 1).toLowerCase() : nx ? `Affronter ${OPPS[G.oi + 1].name}` : 'Revanche'); $('#e1').onclick = () => gold ? (sv.tier = (sv.tier | 0) + 1, E.sel = 0, home()) : startMatch(nx ? G.oi + 1 : G.oi); txt($('#e2'), nx ? 'Rejouer ce match' : 'Accueil'); $('#e2').onclick = () => nx ? startMatch(G.oi) : home(); E.foe.mood = d.win ? -1 : 1; SFX.crowd(d.win ? 1.3 : .4); E.revJoue = () => startMatch(G.oi);
 }
 $('#e3').onclick = revOuvre; $('#r0').onclick = () => revFerme(); $('#r1').onclick = () => { revFerme(true); E.revJoue(); }; $('#go').onclick = () => startMatch(E.sel); $('#tu').onclick = startTuto; $('#ge').onclick = () => { audio(); gear(); }; $('#g0').onclick = home; document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { tab = b.dataset.t; gear(); }); $('#ti').onclick = () => { sv.tier = (sv.tier | 0) >= maxT() ? 0 : (sv.tier | 0) + 1; E.sel = 0; home(); }; $('#pv').onclick = () => { E.sel--; home(); }; $('#nx').onclick = () => { E.sel++; home(); };
-// --- service : effet et longueur, choisis pendant qu'on tient la balle ---
-const EFF = [['lift', 'Lift'], ['coupe', 'Coupé'], ['gauche', 'Gauche'], ['droite', 'Droite']];
-function servUI() { sv.srv = sv.srv || { e: 'lift', court: false }; const pret = (sv.nServe | 0) >= 4; G.srv = pret ? sv.srv : null; const on = pret && E.scr === 'play' && G.state === 'myserve' && G.mode !== 'tuto', b = $('#sv'); b.classList.toggle('on', on); b.inert = !on; b.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.e ? x.dataset.e === sv.srv.e : (x.dataset.l === 'court') === !!sv.srv.court))); }
-$('#sv').innerHTML = '<div role="group" aria-label="Effet du service">' + EFF.map(e => `<button data-e="${e[0]}">${e[1]}</button>`).join('') + '</div><div role="group" aria-label="Longueur du service"><button data-l="court">Court</button><button data-l="long">Long</button></div>';
-$('#sv').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.e) sv.srv.e = b.dataset.e; else sv.srv.court = b.dataset.l === 'court'; save(); servUI(); });
 const rondUI = () => { const t = 'Cercle d’aide : ' + (sv.rond === false ? 'masqué' : 'affiché'); $('#p3').textContent = $('#ro').textContent = t; }; $('#p3').onclick = $('#ro').onclick = () => { sv.rond = sv.rond === false; save(); rondUI(); track('rond', { on: sv.rond }); if (E.scr === 'home') home(); };
 const sndUI = () => { $('#snd').innerHTML = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#f3ead8" stroke-width="2.4" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="#f3ead8"/>${sv.snd ? '<path d="M16.5 8.5a5 5 0 010 7"/>' : '<path d="M16 9l5 6m0-6l-5 6"/>'}</svg>`; }; $('#snd').onclick = () => { sv.snd = !sv.snd; audio(); if (master) master.gain.value = sv.snd ? .9 : 0; sndUI(); save(); };
 const pause = () => { if (E.scr === 'play') { if (G.mode === 'duel') { duo.pz = true; netPut(); } show('pause'); $('#hint').classList.remove('on'); txt($('#pause .sc'), G.mode !== 'tuto' ? `Toi ${G.score[0]} – ${G.score[1]} ${foeName()}` : 'Entraînement'); txt($('#p2'), G.mode === 'tuto' ? 'Quitter l’entraînement' : 'Quitter le match'); } };
