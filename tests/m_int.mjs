@@ -1,0 +1,4 @@
+const V=process.argv[2]||'';const {Game}=await import(`../src/moteur.js`);const {match}=await import(`./outil${V}.mjs`);
+const S={},o=Game.prototype.firePlayer;let ex=[];Game.prototype.firePlayer=function(e){const r=this.inP;o.call(this,e);const l=this.last,k=l.kind+(l.drop?(l.popped||l.soft?' haute':' amortie'):'');const s=S[this.intent]=S[this.intent]||{};s[k]=(s[k]||0)+1;if(this.intent==='amortie'&&l.kind==='drive'&&ex.length<14)ex.push(['tau',e.tau.toFixed(2),'g',e.g.x.toFixed(1),e.g.y.toFixed(1),'inP',(r||0).toFixed(1)].join(' '))};
+for(let i=1;i<5;i++)for(let k=0;k<3;k++){match(i,{tac:'malin',f:.5,chop:.4,fc:.08,prec:.045,tim:35});match(i,{tac:'bloc',prec:.045,tim:35})}
+for(const k in S){const t=Object.values(S[k]).reduce((a,b)=>a+b);console.log(k.padEnd(9),Object.entries(S[k]).map(([a,b])=>a+' '+Math.round(b/t*100)+'%').join(', '))}console.log(ex.join('\n'));

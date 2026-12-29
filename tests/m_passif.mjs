@@ -1,0 +1,7 @@
+// raquette posée sans geste : vitesse vers l'avant de la balle, avant et après le contact
+const D=process.argv[2]||'src';const {Game}=await import('../src/moteur.js');process.argv[2]='';const {match}=await import(process.env.OUT||'./outil.mjs');
+const R=[];let on=false,A0=1;const f=Game.prototype.firePlayer,l=Game.prototype.launch;
+Game.prototype.firePlayer=function(o){const a=this.path.at(Math.max(0,this.t-.012)),b=this.path.at(this.t);const vin=Math.abs(b.z-a.z)/.012;on=vin;A0=this.allure?this.allure():1;f.call(this,o);on=false};
+Game.prototype.launch=function(by,p,v,sp){if(on&&by===0&&this.last)R.push({k:this.last.kind,s:!!this.last.sauve,kill:!!this.last.kill,vin:on,out:Math.abs(v.z)*(this.allure?this.allure()/A0:1),net:0});const w=l.apply(this,arguments);if(on&&by===0&&R.length)R[R.length-1].net=!w;return w;};
+for(let j=0;j<8;j++)for(const i of [0,2,3,4,5])match(i,{tac:'bloc',f:.3,prec:.05,tim:40});
+const m=(S,k)=>S.reduce((t,r)=>t+k(r),0)/S.length;for(const [n,F] of [['touche simple',r=>!r.s&&!r.kill],['smash ou contre rattrapé',r=>r.s],['remontée ratée',r=>r.kill&&!r.s]]){const B=R.filter(r=>r.k==='block'&&F(r));if(!B.length)continue;console.log(`${D} ${n}: arrive ${m(B,r=>r.vin).toFixed(1)} repart ${m(B,r=>r.out).toFixed(1)} m/s (${Math.round(m(B,r=>r.out)/m(B,r=>r.vin)*100)} %) ; plus vite qu'à l'arrivée ${Math.round(B.filter(r=>r.out>r.vin).length/B.length*100)}% de ${B.length} ; ne repasse pas ${Math.round(B.filter(r=>r.net).length/B.length*100)}% ; plus haut rapport ${Math.max(...B.map(r=>r.out/r.vin)).toFixed(2)}`)}

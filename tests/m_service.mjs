@@ -1,0 +1,4 @@
+// chaque réglage de service : passe-t-il, où tombe-t-il, que fait-il ensuite ?
+import {Game,CFG} from '../src/moteur.js';
+for(const ge of [-2,0,2])for(const e of ['lift','coupe','gauche','droite'])for(const court of [false,true]){let ok=0,n=0,z=0,dv=0,mx=0;for(let k=0;k<60;k++){const g=new Game();g.start(3,0,0);g.gear={v:0,c:0,e:ge,t:0};g.srv={e,court};g.state='myserve';g.ball={x:.12,y:1.02,z:1.55};const a=(k%7-3)*.25,s=1.2+(k%5)*.8;g.fireServe({x:Math.sin(a)*s,y:Math.cos(a)*s,s});n++;const t=g.path.ev.filter(v=>v.type==='table');if(!g.fault&&t[1]){ok++;z+=-t[1].z;const p=g.path.at(t[1].t+.2),q=g.path.at(t[1].t-.03);dv+=p.x-(t[1].x+(t[1].x-q.x)/.03*.2);mx=Math.max(mx,Math.abs(t[1].x))}}
+console.log('effet raquette',ge,e.padEnd(7),court?'court':'long ',`bons ${ok}/${n}, tombe à ${(z/ok*100).toFixed(0)} cm du filet, déviation ${(dv/ok*100).toFixed(0)} cm`)}

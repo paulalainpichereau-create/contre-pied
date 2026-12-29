@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node tests/reference.mjs && node tests/determinisme.mjs"
   },
   "dependencies": {
     "peerjs": "1.5.5",

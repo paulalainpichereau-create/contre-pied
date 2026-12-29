@@ -1,0 +1,3 @@
+import {Game} from '../src/moteur.js';import {match} from './outil.mjs';const fo=Game.prototype.fireOpp;let mx=0,log=[];
+Game.prototype.fireOpp=function(p){fo.call(this,p);mx=Math.max(mx,this.rally);if(this.rally>150&&log.length<14)log.push([this.cfg.name,this.rally,this.score.join('-'),p.fin||'',p.weak?'faible':'',this.wait&&this.wait.high?'haute':'','moi',this.last&&this.last.kind+this.last.q+(this.last.sauve?' sauvé':'')+(this.last.smash?' smash':''),'subis',this.subis,'blk',this.blk].join(' '))};
+for(const o of [{prec:.045,tim:35,rea:220},{prec:.03,tim:20,rea:200}])for(let i=0;i<6;i++){const l=[];for(let k=0;k<6;k++){mx=0;match(i,{tac:'humain',f:.55,fh:.85,...o});l.push(mx)}console.log(i,l.join(' '))}console.log(log.join('\n'));
