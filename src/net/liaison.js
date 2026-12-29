@@ -9,7 +9,7 @@ import { STYLE, Player } from '../render/raquettes.js';
 import { G } from '../ui/partie.js';
 import { txt, msg, hint, raz, scoreUI } from '../ui/messages.js';
 import { revPrete } from '../ui/panneau-revue.js';
-import { show, home, decor } from '../main.js';
+import { show, home, decor } from '../ui/menus.js';
 // ===== À DEUX : tout passe par l'état de présence de chacun (dernier état = vérité, rien à rejouer) =====
 export const duo = { on: false, room: null, tried: false, peer: null, name: 'Adversaire', inv: null, gm: 0, rv: 0, k: Math.floor(Math.random() * 1e9), msg: null, lost: 0, playing: false, pz: false };
 const clean = (v, d) => (typeof v === 'string' ? v.replace(/[^\p{L}\p{N} .'-]/gu, '').trim().slice(0, 14) : '') || d;
