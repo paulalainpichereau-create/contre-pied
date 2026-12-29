@@ -1,7 +1,7 @@
 import { project } from '../physics/projection.js';
 import { $, sv } from './sauvegarde.js';
 import { E } from './etat.js';
-import { app } from '../render/scene.js';
+import { app, panneauSuivant } from '../render/scene.js';
 import { G, foeName } from './partie.js';
 import { lastTau } from './evenements.js';
 const SANS = [['Cercle bleu, balle', 'Traînée bleue, balle'], ['Cercle vert', 'Traînée verte'], ['Cercle doré, balle', 'Balle'], ['sur cercle bleu', 'sur balle coupée'], ['la couleur du cercle', 'la couleur de la traînée'], ['attends que le cercle se ferme', 'attends que la balle arrive'], ['laisse le cercle se fermer', 'laisse venir la balle'], ['avant la fermeture du cercle', 'un peu avant l’arrivée de la balle'], ['pour le cercle doré', 'pour les balles hautes'], ['Vise le cercle avec', 'Va chercher la balle avec'], ['sur le cercle', 'sur la balle']];
@@ -17,4 +17,4 @@ export function causeKill() { const t = causeTxt(), k = /lu ton/.test(t) ? 'lu' 
  export const raz = () => { E.tally = {}; E.J = { coups: [], points: [] }; };
 export const CONSEIL = { flood: 'Sous pression, cherche le bon moment avant la force : une frappe parfaite relance l’échange.', force: 'Tu frappes trop fort sans être dans le bon temps : garde la force pour les balles bien prises.', passif: 'Tu bloques trop longtemps : après deux blocs, réattaque.', lu: 'Il lisait tes habitudes : ni toujours le même coin, ni un coup sur deux.', tot: 'Tu frappes souvent trop tôt : attends que le cercle se ferme.', tard: 'Tu frappes souvent trop tard : lance le geste avant la fermeture du cercle.', centre: 'Trop de balles au centre : balaye en diagonale.', smash: 'Tes smashs sont bloqués : place-les loin de lui.', defense: 'Sur les balles rapides, pose la raquette, puis réattaque.', long: 'Trop de balles longues : garde la force pour le cercle doré.', net: 'Trop de filets : sur cercle bleu, remonte franchement le geste.' };
 function causeTxt() { const L = G.last || {}, n = foeName(); if (G.rally < 3) return 'Pose la raquette sur le cercle pour bloquer'; if (G.oppRead) return n + ' avait lu ton coup : varie'; if (L.kind === 'block') return 'Bloc trop mou : réattaque dès la balle suivante'; if (L.soft && !L.q) return (lastTau < 0 ? 'Ta frappe était trop tôt' : 'Ta frappe était trop tard') + ', donc molle'; if (L.soft) return 'Débordé : pose la raquette pour bloquer'; if (L.smash) return n + ' a bloqué ton smash : place-le ailleurs'; if (Math.abs(L.tx) < .25) return 'Balle trop centrée : vise un coin'; return 'Balle rapide : pose la raquette pour bloquer'; }
-export function scoreUI() { txt($('#s0'), G.score[0]); txt($('#s1'), G.score[1]); }
+export function scoreUI() { txt($('#s0'), G.score[0]); txt($('#s1'), G.score[1]); panneauSuivant(); }

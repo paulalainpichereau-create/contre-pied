@@ -4,7 +4,7 @@ import { $, sv, info, COLORS, eq, has, nameOf, save, track, mk, maxT, circ, open
 import { E } from './etat.js';
 import { AC, master, audio, tone, SFX } from './audio.js';
 import { rimB } from '../render/scene.js';
-import { peins } from './habillage.js';
+import { peins, motFin } from './habillage.js';
 import { Robot } from '../render/raquettes.js';
 import { hero, buildMine } from '../render/effets.js';
 import { G, foeName, nouvelleGraine } from './partie.js';
@@ -16,7 +16,7 @@ export function show(s) { E.scr = s; $('#home').hidden = s !== 'home'; $('#end')
 function medals(ul, i, fresh = []) { const o = info(i), m = sv.med[mk(i)] || []; ul.textContent = ''; ['Gagner le match', '7 points encaissés au plus', o.medal[2]].forEach((t, j) => { const l = document.createElement('li'); l.textContent = t; if (m[j]) l.className = 'ok' + (fresh.includes(j) ? ' new' : ''); ul.append(l); }); }
 let tab = 'bois';
 const STAT = [['v', 'Vitesse'], ['c', 'Contrôle'], ['e', 'Effet'], ['t', 'Toucher']];
-function gear() { show('gear'); const e = eq(), sum = gearSum(e); txt($('#pcs'), sv.pcs | 0);
+function gear() { if (tab === 'col' && $('#tabs [data-t=col]').hidden) tab = 'bois'; show('gear'); const e = eq(), sum = gearSum(e); txt($('#pcs'), sv.pcs | 0);
   $('#stats').innerHTML = STAT.map(([k, n]) => { const v = Math.max(0, Math.min(10, 5 + sum[k])); return `<div><span>${n}</span><i>${[...Array(10)].map((_, i) => `<b class="${i < v ? (i >= 5 ? 'up' : 'on') : i < 5 ? 'dn' : ''}"></b>`).join('')}</i></div>`; }).join('');
   document.querySelectorAll('#tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === tab));
   const L = $('#parts'); L.textContent = ''; L.className = tab === 'col' ? 'cols' : '';
@@ -33,9 +33,9 @@ function startTuto() { prep(E.sel); if (E.foe) E.foe.dispose(); E.foe = new Robo
 export function endScreen(d) {
   const o = info(G.oi), was = maxT(), m = (sv.med[mk(G.oi)] = sv.med[mk(G.oi)] || [0, 0, 0]), fresh = [], st = d.stats, sp = st[o.medal[0]] >= o.medal[1]; [d.win, d.win && d.score[1] <= 7, sp].forEach((v, j) => { if (v && !m[j]) { m[j] = 1; fresh.push(j); } });
   const fetish = !sv.tier && d.win && fresh.includes(0) ? Object.values(GEAR).flat().find(p => p.from === o.id) : null;
-  const gain = [['Match joué', 10], [`${d.score[0]} points marqués`, d.score[0] * 2], d.win && ['Victoire', 20 + 5 * G.oi], st.wrong && [`Contre-pieds × ${st.wrong}`, st.wrong * 3], st.rally >= 20 && ['Échange de 20 frappes', 5], fresh.length && [fresh.length > 1 ? 'Nouvelles médailles' : 'Nouvelle médaille', fresh.length * 15]].filter(Boolean), tot = gain.reduce((a, g) => a + g[1], 0); sv.pcs = (sv.pcs | 0) + tot;
+  const gain = [['Match joué', 10], [`${d.score[0]} point${d.score[0] > 1 ? 's marqués' : ' marqué'}`, d.score[0] * 2], d.win && ['Victoire', 20 + 5 * G.oi], st.wrong && [`Contre-pieds × ${st.wrong}`, st.wrong * 3], st.rally >= 20 && ['Échange de 20 frappes', 5], fresh.length && [fresh.length > 1 ? 'Nouvelles médailles' : 'Nouvelle médaille', fresh.length * 15]].filter(Boolean), tot = gain.reduce((a, g) => a + g[1], 0); sv.pcs = (sv.pcs | 0) + tot;
   $('#gain').innerHTML = `<b>+${tot} jetons</b><span>${gain.slice(1).map(g => g[0]).join(', ')}</span>` + (fetish ? `<strong>Pour ta raquette : ${fetish.full || fetish.name.toLowerCase()}</strong>` : '');
-  track('fin', { o: o.id, win: d.win, sc: d.score.join('-'), s: Math.round((performance.now() - E.t0) / 1000), st }); show('end'); const e = $('#end'), last = G.oi === OPPS.length - 1; txt(e.querySelector('h2'), d.win ? (last ? sv.tier ? 'Légende !' : 'Champion !' : 'Victoire') : 'Défaite'); { const c = Object.entries(E.tally).sort((a, b) => b[1] - a[1])[0]; $('#adv').hidden = d.win || !c; if (c) txt($('#adv'), CONSEIL[c[0]].replace('Il lisait', o.name + ' lisait')); } txt(e.querySelector('.sc'), `Toi ${d.score[0]} – ${d.score[1]} ${o.name}`);
+  track('fin', { o: o.id, win: d.win, sc: d.score.join('-'), s: Math.round((performance.now() - E.t0) / 1000), st }); show('end'); motFin(d.win); const e = $('#end'), last = G.oi === OPPS.length - 1; txt(e.querySelector('h2'), d.win ? (last ? sv.tier ? 'Légende !' : 'Champion !' : 'Victoire') : 'Défaite'); { const c = Object.entries(E.tally).sort((a, b) => b[1] - a[1])[0]; $('#adv').hidden = d.win || !c; if (c) txt($('#adv'), CONSEIL[c[0]].replace('Il lisait', o.name + ' lisait')); } txt(e.querySelector('.sc'), `Toi ${d.score[0]} – ${d.score[1]} ${o.name}`);
   e.querySelector('.st').innerHTML = [[st.rally, 'plus long échange'], [st.win, 'coups gagnants'], [st.perfect, 'frappes parfaites']].map(a => `<span><b>${a[0]}</b>${a[1]}</span>`).join(''); medals(e.querySelector('.med'), G.oi, fresh); revPrete(o.name);
   const nx = d.win && !last, gold = d.win && last; if (nx) sv.sel = G.oi + 1; txt($('#e1'), gold ? (maxT() > was ? 'Ouvrir le ' : 'Passer au ') + circ((sv.tier | 0) + 1).toLowerCase() : nx ? `Affronter ${OPPS[G.oi + 1].name}` : 'Revanche'); $('#e1').onclick = () => gold ? (sv.tier = (sv.tier | 0) + 1, E.sel = 0, home()) : startMatch(nx ? G.oi + 1 : G.oi); txt($('#e2'), nx ? 'Rejouer ce match' : 'Accueil'); $('#e2').onclick = () => nx ? startMatch(G.oi) : home(); E.foe.mood = d.win ? -1 : 1; SFX.crowd(d.win ? 1.3 : .4); E.revJoue = () => startMatch(G.oi);
 }
