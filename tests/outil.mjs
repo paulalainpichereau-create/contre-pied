@@ -4,7 +4,7 @@ const n=()=>(Math.random()+Math.random()+Math.random()-1.5)*1.15;
 export const TAC={humain:(g,m)=>{const r=Math.random();m.h=r<.35&&m.h?m.h:r<.75?(g.opp.x>0?-1:1):(Math.random()<.5?-1:1);return m.h*(.25+Math.random()*.35)},hasard:()=>(Math.random()<.5?-1:1)*(.3+Math.random()*.35),contre:g=>g.opp.x>0?-.55:.55,coin:()=>-.6,centre:()=>0,bloc:()=>0,alterne:(g,m)=>(m.k=-(m.k||1))*.6,
  malin:g=>g.guess?(g.guess.x>g.opp.x?-1:1)*(.35+Math.random()*.25):(g.opp.x>0?-1:1)*(.3+Math.random()*.3)};
 export function match(i,{tac='contre',f=.45,fh=.8,prec=.05,tim=42,chop=0,fc=.08,tier=0,dec=0,gear=null,rea=220,vit=2.5}={}){
- let end=null;const st={why:{},read:0};const g=new Game({emit:(k,d)=>{if(k==='end')end=d;if(k==='read')st.read++;if(k==='point'&&d.tip)st.why['~'+d.tip]=(st.why['~'+d.tip]||0)+1;if(k==='point'){const q=(d.who?'-':'+')+(d.label==='wrong'?'CONTREPIED':d.fin||d.why);st.why[q]=(st.why[q]||0)+1}}});if(gear)g.gear=gear;g.start(i,Math.random()<.5?0:1,tier);
+ let end=null;const st={why:{},read:0};const g=new Game({rnd:()=>Math.random(),emit:(k,d)=>{if(k==='end')end=d;if(k==='read')st.read++;if(k==='point'&&d.tip)st.why['~'+d.tip]=(st.why['~'+d.tip]||0)+1;if(k==='point'){const q=(d.who?'-':'+')+(d.label==='wrong'?'CONTREPIED':d.fin||d.why);st.why[q]=(st.why[q]||0)+1}}});if(gear)g.gear=gear;g.start(i,Math.random()<.5?0:1,tier);
  let ms=1000,x=.5,y=1.33;const mem={};const vers=(tx,ty,v)=>{const d=Math.hypot(tx-x,ty-y),m=Math.min(d,v/60);if(d>1e-4){x+=(tx-x)/d*m;y+=(ty-y)/d*m}};
  const pas=()=>{ms+=16.67;g.input(x,y,ms,true);g.update(.01667,ms)};let guard=0;
  while(!end&&guard++<30000){

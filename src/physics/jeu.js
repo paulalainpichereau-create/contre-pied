@@ -1,4 +1,4 @@
-import { clamp, lerp } from './outils.js';
+import { clamp, lerp, hasard } from './outils.js';
 import { TB, CFG, gearSum, ZONE } from './constants.js';
 import { project } from './projection.js';
 import { simulate, flight, solve, solveServe, firstZ } from './trajectoire.js';
@@ -9,9 +9,10 @@ import { CERVEAU } from '../ai/cerveau.js';
 // ===== MOTEUR DE MATCH =====
 export class Game {
   constructor(o = {}) {
-    this.rnd = o.rnd || Math.random; this.gear = gearSum(); this.srv = null; this.emit = o.emit || (() => { }); this.aspect = 2.16;
+    this.fixe = o.rnd || null; this.semer(1); this.gear = gearSum(); this.srv = null; this.emit = o.emit || (() => { }); this.aspect = 2.16;
     this.r = { x: .5, y: 1.35, px: .5, py: 1.35, down: false }; this.tr = []; this.state = 'idle'; this.opp = { x: 0, z: -1.85 }; this.ball = { x: 0, y: -5, z: 0 }; this.now = 0; this.t = 0; this.cfg = OPPS[0];
   }
+  semer(graine) { this.graine = graine >>> 0; this.rnd = this.fixe || hasard(this.graine); this.acc = 0; this.vit = 0; } // à appeler avant chaque match : même graine et mêmes gestes, même match
   g() { return (this.rnd() + this.rnd() + this.rnd() - 1.5) / 1.5; }
   start(i, first, tier) {
     this.mode = 'match'; this.tier = tier | 0; const c0 = OPPS[i]; const k = Math.min(5, this.tier); const cb = this.tier ? { ...c0, ...GOLD[c0.id].set } : c0; this.cfg = this.tier ? { ...cb, gs: cb.gs + .01 + .02 * k + (cb.gsx || 0), read: Math.min(1, c0.read + .15 * k), speed: cb.speed + .06 * k, pow: Math.min(1, cb.pow + .05 * k), pun: cb.pun + .05 * k, tol: c0.tol - .02 * k, err: c0.err * .85 } : c0; this.oi = i; this.score = [0, 0]; this.first = first ?? 0;
@@ -55,6 +56,9 @@ export class Game {
   }
   allure() { const r = this.rally; return 1 + Math.min(.16, r * .012) + (this.mode === 'match' ? clamp((r - 12) * .02, 0, .5) : 0); } // après 12 frappes, l'échange s'emballe
   held() { return this.r.down || this.now - (this.r.up || -1e9) < 130; } // un geste lâché compte encore un instant
+  vue() { // position affichée : le reste de temps entre deux pas est rendu en suivant la trajectoire déjà calculée, sans toucher à la simulation
+    const t = this.t + (this.acc || 0) * (this.vit || 0); if (!this.path || this.pend || (this.state !== 'rally' && this.state !== 'point')) return { t: this.t, b: this.ball };
+    const p = this.path.at(this.t), q = this.path.at(t); return { t, b: { x: this.ball.x + q.x - p.x, y: this.ball.y + q.y - p.y, z: this.ball.z + q.z - p.z } }; }
   avance(dt, ms) { // pas de temps fixe (120 Hz) : le jeu se comporte pareil sur un écran à 60, 90 ou 120 images par seconde
     const H = 1 / 120; this.acc = Math.min(.1, (this.acc || 0) + dt); const n = Math.floor(this.acc / H + 1e-6); if (!n) return; this.acc -= n * H; const r = this.r, x0 = r.px, y0 = r.py, x1 = r.x, y1 = r.y;
     for (let i = 0; i < n; i++) { r.px = lerp(x0, x1, i / n); r.py = lerp(y0, y1, i / n); r.x = lerp(x0, x1, (i + 1) / n); r.y = lerp(y0, y1, (i + 1) / n); this.update(H, ms - (n - 1 - i) * H * 1000); }
@@ -71,7 +75,7 @@ export class Game {
     }
     let sc = this.cfg.gs * this.allure(); this.slow = 1;
     if (this.state === 'point') this.slow = this.ptSlow || 1;
-    sc *= this.slow * this.rate(); const n = Math.max(1, Math.ceil(dt / .009));
+    sc *= this.slow * this.rate(); this.vit = sc; const n = Math.max(1, Math.ceil(dt / .009));
     for (let i = 0; i < n; i++) {
       this.t += dt * sc / n; const k0 = i / n, k1 = (i + 1) / n;
       const ax = lerp(r.px, r.x, k0), ay = lerp(r.py, r.y, k0), bx = lerp(r.px, r.x, k1), by = lerp(r.py, r.y, k1);
