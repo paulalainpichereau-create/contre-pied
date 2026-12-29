@@ -1,7 +1,6 @@
 name = "contre-pied"
 main = "worker.js"
 compatibility_date = "2026-12-01"
-# ORIGINE = "https://paulalainpichereau-create.github.io"  # à activer au déploiement : seul le jeu peut se connecter
 [[durable_objects.bindings]]
 name = "LIGUE"
 class_name = "Ligue"
@@ -11,3 +10,9 @@ class_name = "Salle"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Ligue", "Salle"]
+
+[vars]
+ORIGINE = "https://paulalainpichereau-create.github.io"
+
+[observability]
+enabled = true
