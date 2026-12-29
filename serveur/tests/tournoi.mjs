@@ -1,0 +1,13 @@
+import * as T from '../tournoi.js';let ko=0;const ok=(n,c,x='')=>{if(!c)ko++;console.log(c?'OK ':'KO ',n,x)},H=T.H;
+const fait=(n,max=64)=>{const t=T.cree({max},'j0',0);t.paye=true;for(let i=0;i<n;i++)T.inscrit(t,'j'+i,'Joueur '+i);return t};
+let mauvais=0;for(let n=2;n<=64;n++){const t=fait(n);T.lance(t,1000);let k=0,joues=0;while(t.etape==='cours'&&k++<200){const m=t.tours.flat().find(m=>m.etat==='ouvert');if(!m)break;T.resultat(t,m.n,Math.random()<.5?m.a:m.b,[[11,5]],2000);joues++}if(t.etape!=='fini'||joues!==n-1)mauvais++}ok('2 à 64 joueurs : toujours un vainqueur, n-1 matchs',!mauvais,mauvais);
+{const t=T.cree({max:4},'a',0);T.inscrit(t,'a','Léa');T.inscrit(t,'b','Léa');T.inscrit(t,'c','Tom');T.inscrit(t,'d','Zoé');ok('complet refusé',!!T.inscrit(t,'e','Max').erreur);ok('homonymes distingués',t.joueurs[1].nom==='Léa 2');ok('deux inscriptions = une seule',T.inscrit(t,'a','Léa').ok&&t.joueurs.length===4);T.lance(t,0,()=>.99);ok('inscription close après le départ',!!T.inscrit(t,'z','Z').erreur);ok('deux fois lancé refusé',!!T.lance(t,1).erreur);
+ const m=t.tours[0][0],m2=t.tours[0][1];ok('demi-finales en deux sets',T.vue(t,m.a).match.sets===2);
+ ok('créneau passé ou trop tard refusé',!!T.propose(t,m.a,[49*H],10).erreur);T.propose(t,m.a,[5*H,6*H],10);ok('un autre ne peut pas accepter',!!T.accepte(t,m2.a,5*H,20).erreur);T.accepte(t,m.b,6*H,20);ok('accord fixé',m.accord===6*H);
+ T.entre(t,m.a,m.n,6*H);T.echeances(t,48*H);ok('venu au rendez-vous : il gagne',m.gagnant===m.a&&m.raison==='absence');
+ ok('personne n’a rien fait : tirage au sort',m2.etat==='fini'&&m2.raison==='tirage au sort');const f=t.tours[1][0];ok('finale ouverte',f.etat==='ouvert'&&f.limite===96*H);
+ T.propose(t,f.a,[50*H],49*H);T.echeances(t,96*H);ok('seul à proposer : il gagne le tournoi',t.etape==='fini'&&t.gagnant===f.a&&f.raison==='délai');
+ const v=JSON.stringify(T.vue(t,'a'));ok('aucun identifiant dans la vue',!/"[abcd]"\s*[,}\]]/.test(v.replace(/"(moi|gagne)":"[ab]"/g,'')))}
+{const t=fait(2);T.lance(t,0);const m=t.tours[0][0];T.propose(t,m.a,[5*H],1);T.propose(t,m.b,[7*H],2);T.echeances(t,48*H);ok('les deux ont proposé : 24 h de plus',m.etat==='ouvert'&&m.limite===72*H);T.echeances(t,72*H);ok('puis le premier à avoir proposé',m.gagnant===m.a)}
+{const t=fait(5);t.paye=false;ok('essai limité à 4',!!T.lance(t,0).erreur);t.paye=true;T.lance(t,0);const m=t.tours.flat().find(m=>m.etat==='ouvert');T.retire(t,m.a,5);ok('abandon : l’autre passe',m.gagnant===m.b&&m.raison==='abandon');ok('résultat deux fois refusé',!!T.resultat(t,m.n,m.a,null,9).erreur)}
+console.log(ko?ko+' ÉCHECS':'TOUT VERT');process.exit(ko?1:0);

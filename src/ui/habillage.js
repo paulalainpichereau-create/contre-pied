@@ -9,12 +9,12 @@ import { E } from './etat.js';
 import { txt } from './messages.js';
 import { home, show, decor } from './menus.js';
 import { lisible, eteint, dominantes, lum, ecartTeinte } from './couleurs.js';
-const CLE = 'sidespin-habillage', BASE = { sol: '#b23a22', table: '#1f6f86', accent: '#ffd23f' }, SERVEUR = import.meta.env.VITE_SERVEUR || '';
+const CLE = 'sidespin-habillage', BASE = { sol: '#b23a22', table: '#1f6f86', accent: '#ffd23f' };
 const PALETTES = [['Gymnase', BASE], ['Nuit bleue', { sol: '#1d3f8a', table: '#0f7a78', accent: '#ffb02e' }], ['Forêt', { sol: '#1f5a3a', table: '#1d4a8c', accent: '#ffe066' }], ['Prune', { sol: '#5b2a6e', table: '#1b5e73', accent: '#ff9f7a' }], ['Ardoise', { sol: '#3a4250', table: '#8c2f2a', accent: '#8fd8ff' }], ['Encre', { sol: '#23262e', table: '#1c57a6', accent: '#c6f04d' }]];
 const lisere = c => `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 390 700' preserveAspectRatio='none'%3E%3Cpath d='M0 44L390 3' stroke='%23fff' stroke-width='8'/%3E%3Cpath d='M0 57L390 16' stroke='%23${c.slice(1)}' stroke-width='4'/%3E%3C/svg%3E")`;
 const KN = { affiche: 1, ronde: 1.4, classique: 1.35, nette: 1.3 }, FAM = { affiche: 'BS', ronde: 'UB', classique: 'PF', nette: 'SG' }, RAY = { net: '6px', rond: '26px', carre: '0px' };
-let H = null, img = null, imgs = [], plaque = false, onglet = 'marque';
-const lire = () => { try { return JSON.parse(localStorage.getItem(CLE) || 'null'); } catch (e) { return null; } }, garder = () => { try { H ? localStorage.setItem(CLE, JSON.stringify(H)) : localStorage.removeItem(CLE); return true; } catch (e) { return false; } };
+let retour = null, H = null, img = null, imgs = [], plaque = false, onglet = 'marque';
+const lire = () => { try { return JSON.parse(localStorage.getItem(CLE) || 'null'); } catch (e) { return null; } }, garder = () => { if (retour) return true; try { H ? localStorage.setItem(CLE, JSON.stringify(H)) : localStorage.removeItem(CLE); return true; } catch (e) { return false; } };
 const charge = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
 const toile = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = Math.max(1, h); return [c, c.getContext('2d', { willReadFrequently: true })]; };
 export function peins(or) { // appelé par decor() à chaque changement d'écran
@@ -25,6 +25,7 @@ export function peins(or) { // appelé par decor() à chaque changement d'écran
   const t = $('#logo'); $('#home').classList.toggle('hab', !!h); t.textContent = h ? h.nom : 'Sidespin'; if (h) { const p = document.createElement('small'); p.textContent = 'sur Sidespin'; t.append(p); t.style.setProperty('--ht', h.nom.length > 26 ? '30px' : h.nom.length > 14 ? '38px' : '50px'); }
   for (const i of [$('#lg'), $('#fm img')]) { i.hidden = !(h && img); if (h && img) { i.src = h.logo; i.classList.toggle('pl', plaque); } } $('#mot').hidden = !(h && h.message); txt($('#mot'), h ? h.message : ''); $('#fm').hidden = !h; txt($('#fm p'), h ? h.nom : '');
 }
+export const habit = () => H; let prete = null; export async function porte(h) { prete = h ? prete || { h: H } : prete; await pose(h || (prete && prete.h)); if (!h) prete = null; } // un tournoi prête son habillage le temps de la visite
 async function pose(h) { // valide, prépare le logo, applique
   const r = h && controle(h); if (!r || r.erreur) { H = null; img = null; imgs = []; decor(); return r || {}; } let i = null, pl = false; const P = [];
   for (const v of r.partenaires) try { const q = await charge(v), m = Math.round(q.height * .14), [b, y] = toile(q.width + 2 * m, q.height + 2 * m); y.fillStyle = '#fff'; y.fillRect(0, 0, b.width, b.height); y.drawImage(q, m, m); P.push(b); } catch (e) { }
@@ -49,7 +50,7 @@ const RATE = 'Image illisible. Essaie un fichier PNG, JPEG ou WebP de moins de 8
 async function logo(f) { if (!f) return; try { const { data, px } = await reduit(f, 512, 270000), d = palette(px); await change({ logo: data, ...d }); if (d) txt($('#oinfo'), PRISES); } catch (e) { txt($('#oinfo'), RATE); } $('#ofic').value = ''; }
 async function partenaire(f) { if (!f) return; try { const { data } = await reduit(f, 320, 88000); await change({ partenaires: [...(H ? H.partenaires : []), data].slice(0, 3) }); } catch (e) { txt($('#oinfo'), RATE); } $('#ofip').value = ''; }
 export function motFin(gagne) { const m = H ? gagne ? H.victoire : H.defaite : ''; txt($('#fm b'), m); $('#fm b').hidden = !m; }
-export function organise() { $('#onom').value = H ? H.nom : ''; $('#omot').value = H ? H.message : ''; $('#ovic').value = H ? H.victoire : ''; $('#odef').value = H ? H.defaite : ''; formulaire(); show('org'); voirOnglet(onglet); }
+export function organise(suite) { retour = typeof suite === 'function' ? suite : null; txt($('#ovoir'), retour ? 'Enregistrer' : 'Accueil'); $('#oess').hidden = !!retour; $('#onom').value = H ? H.nom : ''; $('#omot').value = H ? H.message : ''; $('#ovic').value = H ? H.victoire : ''; $('#odef').value = H ? H.defaite : ''; formulaire(); show('org'); voirOnglet(onglet); }
 let att = 0; const bientot = d => { clearTimeout(att); att = setTimeout(() => change(d()), 180); };
 $('#onom').oninput = () => bientot(() => ({})); const mots = () => ({ message: $('#omot').value, victoire: $('#ovic').value, defaite: $('#odef').value }); for (const k of ['#omot', '#ovic', '#odef']) $(k).oninput = () => bientot(mots);
 for (const [s, k] of [['#osol', 'sol'], ['#otab', 'table'], ['#oacc', 'accent'], ['#orq', 'raquette']]) $(s).oninput = () => bientot(() => ({ [k]: $(s).value }));
@@ -57,12 +58,11 @@ $('#ologo').onclick = () => $('#ofic').click(); $('#ofic').onchange = e => logo(
 $('#ofip').onchange = e => partenaire(e.target.files[0]); $('#olc').onclick = async () => { const i = await charge(H.logo), [c, x] = toile(i.width, i.height); x.drawImage(i, 0, 0); const d = palette(x.getImageData(0, 0, c.width, c.height).data); if (d) { await change(d); txt($('#oinfo'), PRISES); } else txt($('#oinfo'), 'Ce logo n’a pas de couleur franche.'); };
 document.querySelectorAll('#ot button').forEach(b => b.onclick = () => voirOnglet(b.dataset.o));
 const choix = (s, f) => document.querySelectorAll(s + ' button').forEach(b => b.onclick = () => change(f(b.dataset.v))); choix('#opol', v => ({ police: v })); choix('#ofor', v => ({ forme: v })); choix('#osal', v => ({ salle: v })); choix('#olos', v => ({ logoSol: v === 'oui' })); choix('#oraq', v => ({ raquette: v === 'libre' ? null : H && H.raquette || (H ? lisible(H).accent : '#d23a22') }));
-const finir = () => { clearTimeout(att); return H || $('#onom').value.trim() || Object.values(mots()).some(v => v.trim()) ? change(mots()) : Promise.resolve(); }; $('#ovoir').onclick = $('#o0').onclick = () => finir().then(home); $('#oess').onclick = () => finir().then(() => { E.sel = 0; home(); $('#go').click(); });
-$('#orgb').onclick = organise;
+const finir = () => { clearTimeout(att); return H || $('#onom').value.trim() || Object.values(mots()).some(v => v.trim()) ? change(mots()) : Promise.resolve(); }; $('#ovoir').onclick = () => finir().then(() => { const f = retour; retour = null; f ? f(H) : home(); }); $('#o0').onclick = () => { if (retour) { const f = retour; retour = null; clearTimeout(att); f(null); } else finir().then(home); }; $('#oess').onclick = () => finir().then(() => { E.sel = 0; home(); $('#go').click(); });
+$('#orgb').onclick = () => organise();
 let sur = 0; $('#oraz').onclick = async () => { if (Date.now() - sur > 4000) { sur = Date.now(); txt($('#oraz'), 'Tout effacer ? Appuie encore'); setTimeout(() => txt($('#oraz'), 'Revenir au style Sidespin'), 4000); return; } sur = 0; clearTimeout(att); await pose(null); garder(); organise(); txt($('#oinfo'), 'Style Sidespin remis.'); };
 PALETTES.forEach(([n, c]) => { const b = document.createElement('button'), i = document.createElement('i'), s = document.createElement('span'); for (const k of ['sol', 'table', 'accent']) { const u = document.createElement('u'); u.style.background = c[k]; i.append(u); } s.textContent = n; b.append(i, s); b.onclick = () => change({ ...c }); $('#opal').append(b); });
-// Organisateur : page ouverte avec ?organisateur. Participant : lien #t=code, habillage lu sur le serveur.
-export async function ouvreHabillage() { const code = (location.hash.match(/^#t=([a-z0-9]{4,32})$/) || [])[1];
-  if (code && SERVEUR) { try { const r = await fetch(`${SERVEUR}/privee/${code}`); if (r.ok) await pose((await r.json()).habillage); } catch (e) { } return; }
+// Organisateur : page ouverte avec ?organisateur. Le lien #t=code ouvre le tournoi (tournoi.js).
+export async function ouvreHabillage() {
   if (import.meta.env.MODE === 'claude') { $('#orgb').hidden = false; await pose(lire()); return; } // artefact d'essai : l'habillage est toujours accessible
   if (new URLSearchParams(location.search).has('organisateur')) { $('#orgb').hidden = false; await pose(lire()); organise(); } }

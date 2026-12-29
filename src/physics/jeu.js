@@ -219,8 +219,8 @@ export class Game {
   }
   afterPoint() {
     if (this.mode === 'tuto') { if (this.stepUp) { this.stepUp = false; if (this.step >= TUTO.length) { this.state = 'over'; this.emit('tutoend'); return; } this.emit('tuto', { step: this.step, ok: 0 }); } this.last = null; this.nextPoint(); return; }
-    const [a, b] = this.score; if (Math.max(a, b) >= CFG.target && Math.abs(a - b) >= 2) { this.state = 'over'; this.emit('end', { win: a > b, score: [a, b], stats: this.stats }); return; } this.nextPoint();
+    const [a, b] = this.score; if ((Math.max(a, b) >= (this.cible || CFG.target) && Math.abs(a - b) >= 2) || (this.plafond && Math.max(a, b) >= this.plafond)) { this.state = 'over'; this.emit('end', { win: a > b, score: [a, b], stats: this.stats }); return; } this.nextPoint();
   }
-  isMatchPoint() { const [a, b] = this.score || [0, 0], T = CFG.target - 1; return a >= T && a > b ? 0 : b >= T && b > a ? 1 : -1; }
+  isMatchPoint() { const [a, b] = this.score || [0, 0], T = (this.cible || CFG.target) - 1; return a >= T && a > b ? 0 : b >= T && b > a ? 1 : -1; }
 }
 Object.assign(Game.prototype, CERVEAU);
