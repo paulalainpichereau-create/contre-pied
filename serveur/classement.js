@@ -1,16 +1,17 @@
 // ===== CLASSEMENT UNIQUE : cote Elo, bots compris, et règles des ligues privées. Calcul pur =====
 export const DEPART = 1000, PLACEMENT = 10;
 export const attendu = (a, b) => 1 / (1 + 10 ** ((b - a) / 400));
-export function nouvelleCote(j, adv, resultat) { // resultat : 1 gagné, 0 perdu ; un match contre un bot compte moitié moins
-  const K = (j.joues < PLACEMENT ? 48 : 32) * (adv.robot ? .5 : 1); return Math.max(100, Math.round(j.cote + K * (resultat - attendu(j.cote, adv.cote)))); }
-const NOMS = ['Milo', 'Ada', 'Téo', 'Suri', 'Viktor', 'Iris'], BASE = [700, 850, 950, 1100, 1300, 1450];
-export function robots(humains, cible = 60) { // les bots complètent le tableau et s'effacent un par un quand de vrais joueurs arrivent. Leur cote est fixe
-  const n = Math.max(0, cible - humains), L = []; for (let i = 0; i < n; i++) { const m = i % 6, r = Math.floor(i / 6); L.push({ id: 'bot-' + i, nom: NOMS[m] + (r ? ' ' + (r + 1) : ''), modele: m, robot: true, cote: BASE[m] + r * 35 - 40, joues: null }); } return L; }
+export function nouvelleCote(j, adv, resultat) { // resultat : 1 gagné, 0 perdu ; les dix premiers matchs pèsent lourd, pour trouver vite ton niveau ; ensuite un match contre un bot compte moitié moins
+  const K = (j.joues < PLACEMENT ? 60 : adv.robot ? 16 : 32); return Math.max(100, Math.round(j.cote + K * (resultat - attendu(j.cote, adv.cote)))); }
+// Soixante bots fixes : prénom, style et niveau ne changent jamais, et leurs matchs ne modifient pas leur cote. Du débutant (500) au très fort (1620)
+const NOMS = 'Zélie Otis Nahla Rémi Inès Bao Colette Sven Aya Gaspard Lina Tomas Maëlle Idris Olga Félix Yuna Marco Safia Loris Ingrid Kofi Judith Pablo Mei Anton Nora Elio Tess Hugo Amina Joris Vera Sami Clio Diego Hana Basile Wanda Ravi Elsa Niko Flora Omar Greta Lucien Priya Axel Rosa Emil Saskia Tariq Alba Yannis Dora Magnus Leïla Oscar Freya Viggo'.split(' '), GENRES = ['regulier', 'effets', 'defense', 'puissant', 'complet', 'coupe'];
+const ROBOTS = NOMS.map((nom, i) => { const r = i * 23 % 60, cote = 500 + r * 17, style = cote > 1400 ? (r % 2 ? 'regulier' : 'coupe') : cote > 1290 ? ['regulier', 'coupe', 'complet'][r % 3] : GENRES[r % 6]; return { id: 'bot-' + i, nom, style, robot: true, cote, joues: null }; });
+export function robots(humains, cible = 60) { return ROBOTS.slice(0, Math.max(0, Math.min(60, cible - humains))); } // ils s'effacent un par un, à tous les niveaux, quand de vrais joueurs arrivent
 export function tableau(joueurs, cible) { const L = [...joueurs, ...robots(joueurs.length, cible)].sort((a, b) => b.cote - a.cote || String(a.nom).localeCompare(b.nom)); return L.map((j, i) => ({ rang: i + 1, ...j })); }
 export const ecartMax = s => 75 + s * 15, ATTENTE = 20, REGLES = { sets: 2, plafond: 15 }; // un match classé : deux sets gagnants
 export function adversaire(j, joueurs, attenteS = 0, cible, hasard = () => 0) { // écart de cote accepté : 75 au départ, s'élargit avec l'attente ; au bout de 20 s, on propose un bot, annoncé comme tel
   const large = ecartMax(attenteS), vrais = joueurs.filter(a => a.id !== j.id && Math.abs(a.cote - j.cote) <= large).sort((a, b) => Math.abs(a.cote - j.cote) - Math.abs(b.cote - j.cote)); if (vrais[0]) return vrais[0]; if (attenteS < ATTENTE) return null;
-  return robots(0, cible).sort((a, b) => Math.abs(a.cote - j.cote) - Math.abs(b.cote - j.cote))[Math.floor(hasard() * 5)]; }
+  return robots(0, cible).sort((a, b) => Math.abs(a.cote - j.cote) - Math.abs(b.cote - j.cote))[Math.floor(hasard() * 4)]; }
 export const nomPropre = v => typeof v === 'string' ? v.replace(/[^\p{L}\p{N} .'-]/gu, '').trim().slice(0, 14) : '';
 export function habillage(h) { // ligue privée : ce que l'organisateur peut changer, et rien d'autre
   if (!h || typeof h !== 'object') return { erreur: 'habillage absent' }; const coul = (v, d) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : d, nom = typeof h.nom === 'string' ? h.nom.replace(/[<>]/g, '').trim().slice(0, 40) : ''; if (!nom) return { erreur: 'nom absent' };
