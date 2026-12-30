@@ -1,5 +1,5 @@
 import { lerp } from './physics/outils.js';
-import { TB, CAM } from './physics/constants.js';
+import { TB, CAM, CFG } from './physics/constants.js';
 import { project, unproject } from './physics/projection.js';
 import { TUTO } from './ai/entrainement.js';
 import { $, sv } from './ui/sauvegarde.js';
@@ -9,6 +9,7 @@ import { app, v3, R, S, cam, spot, key, net, salleLarge, placeLogos } from './re
 import { ball, blob, TN, tG, tP, tC, trail, spinCol, me, myR, hero, ringA, ringB, zone, PN, pG, pP, pV } from './render/effets.js';
 import { foule, vitFoule, fouleLarge } from './render/foule.js';
 import { G } from './ui/partie.js';
+import { impact } from './physics/jeu.js';
 import { txt, hint } from './ui/messages.js';
 import { OFF, GAIN } from './input/doigt.js';
 import { duo, P2P, codeOf, duoOpen, netTick } from './net/liaison.js';
@@ -29,7 +30,7 @@ let Lg = 0;
 // la colonne de jeu (w) garde partout les mêmes proportions : sur un écran large, on ne fait qu'ouvrir la vue sur les côtés de la salle
 function resize() { const w = app.clientWidth, h = app.clientHeight, l = Math.max(w, innerWidth); if (w === W && h === Hh && l === Lg || !w) return; W = w; Hh = h; Lg = l; R.setSize(l, h, false); const large = l > w * 1.05; document.body.classList.toggle('large', large); salleLarge(large); fouleLarge(large); placeLogos(h / w, large); cam.aspect = l / h; cam.fov = 2 * Math.atan(CAM.K * h / w) * 180 / Math.PI; cam.updateProjectionMatrix(); G.aspect = h / w; }
 const hold = (sx, sy, z, ym) => { const u = unproject(sx, sy, z, G.aspect); let t = 1; if (u.y < ym || u.y > CAM.y + 3) { const rz = unproject(sx, sy, CAM.z - 1, G.aspect), dy = CAM.y - rz.y; t = dy > 0 ? (CAM.y - ym) / dy : 1; u.x = CAM.x + (rz.x - CAM.x) * t; u.y = ym; u.z = CAM.z - t; t = t / (CAM.z - z); } u.k = t; return u; }; // jamais sous le sol
-const A = v3(), B = v3(), rz = { z: 1.6 }, tmp = {}, ptv = v3(), wsm = { x: 0, y: 1, z: 1.7, vx: 0, vy: 0 };
+const A = v3(), B = v3(), rz = { z: 1.6 }, tmp = {}, ptv = v3(), prise = { x: 0, y: 0, k: 0 }, wsm = { x: 0, y: 1, z: 1.7, vx: 0, vy: 0 };
 function frame(now) {
   requestAnimationFrame(frame); const raw = now - (frame.l || now); frame.l = now; const dt = Math.min(.05, raw / 1000); resize();
   if (raw < 200) { fpsA += (raw - fpsA) * .05; if (fpsA > 25 && qual > 0 && now > 2500) { if (++slowN > 40) { qual--; slowN = 0; fpsA = 16; applyQ(); } } else slowN = 0; }
@@ -59,7 +60,10 @@ function step(dt, now) {
   trail.visible = on && !!G.path && G.t > .01 && G.state !== 'myserve' && G.state !== 'oppserve'; if (trail.visible) { const c = spinCol(G.spinIn), fz = Math.min(1, Math.max(0, Math.max(Math.abs(G.spinIn.t) - .7, Math.abs(G.spinIn.s) * 1.2 - .4)) / .9), len = .10 + .09 * fz + (G.by === 0 && G.last && G.last.smash ? .07 : 0); // plus l'effet est gros, plus la traînée est longue et large
     for (let i = 0; i < TN; i++) { const t = Math.max(0, vu.t - i / TN * len * 1.5); G.path.at(t, tmp); ptv.set(tmp.x, tmp.y, tmp.z); G.path.at(Math.max(0, t - .01), tmp); A.set(ptv.x - tmp.x, ptv.y - tmp.y, ptv.z - tmp.z); B.subVectors(cam.position, ptv).cross(A).normalize(); if (!isFinite(B.x)) B.set(1, 0, 0); const f = 1 - i / TN, w = (.021 + .013 * fz) * f; tP.set([ptv.x + B.x * w, ptv.y + B.y * w, ptv.z + B.z * w, ptv.x - B.x * w, ptv.y - B.y * w, ptv.z - B.z * w], i * 6); const q = f * f * .85; tC.set([c[0] * q, c[1] * q, c[2] * q, c[0] * q, c[1] * q, c[2] * q], i * 6); } tG.attributes.position.needsUpdate = tG.attributes.color.needsUpdate = true; }
   // ma raquette : sous le doigt, à la profondeur de la balle
-  const w = G.wait, r = G.r, tz = w && G.t > w.tb - .05 ? Math.max(.95, Math.min(2.7, b.z)) : 1.6; rz.z += (tz - rz.z) * Math.min(1, dt * 18); const u = hold(r.x, r.y, rz.z, b.z > 1.9 ? .3 : .6), g = G.gesture(performance.now());
+  const w = G.wait, r = G.r, tz = w && G.t > w.tb - .05 ? Math.max(.95, Math.min(2.7, b.z)) : 1.6; rz.z += (tz - rz.z) * Math.min(1, dt * 18);
+  { // au contact, la raquette va jusqu'à la balle : ce que l'on voit est toujours une vraie touche
+    const o = G.pend; if (o && on) { const i = o.serve ? { x: 0, y: 0 } : impact(o, o.g.s < CFG.swipe * .75), n = Math.hypot(i.x, i.y), k = n > .8 ? .8 / n : 1, q = project(b.x, b.y, b.z, G.aspect); prise.x = q.x - i.x * k * CFG.rPal; prise.y = q.y + i.y * k * CFG.rPal; prise.k += (1 - prise.k) * (1 - Math.exp(-dt * 75)); } else prise.k *= Math.exp(-dt * 16); if (prise.k < .01) prise.k = 0; }
+  const u = hold(lerp(r.x, prise.x, prise.k), lerp(r.y, prise.y, prise.k), rz.z, b.z > 1.9 ? .3 : .6), g = G.gesture(performance.now());
   const mont = E.scr === 'org' && $('#oraq [data-v=tournoi]').getAttribute('aria-pressed') === 'true'; me.visible = on || mont; me.position.set(u.x, u.y, u.z); wsm.vx += (Math.max(-3, Math.min(3, g.x)) - wsm.vx) * Math.min(1, dt * 16); wsm.vy += (Math.max(-3, Math.min(3, g.y)) - wsm.vy) * Math.min(1, dt * 16);
   me.rotation.set(-.12 - wsm.vy * .13, wsm.vx * -.12, .28 - wsm.vx * .16 + u.x * -.25); { const c = w && G.state === 'rally' && !G.pend && G.t < w.tc - .06 ? project(b.x, b.y, b.z, G.aspect) : null, o = (c && Math.hypot(c.x - r.x, c.y - r.y) < .11) || (G.state === 'rally' && G.by === 0 && G.t < .25) || (G.state === 'myserve' && u.y > .8) ? .42 : 1; myR.traverse(m => { if (m.material) { m.material.transparent = true; m.material.opacity += (o - m.material.opacity) * Math.min(1, dt * 20); } }); }
   if (G.pend) me.scale.setScalar(1.08); else me.scale.setScalar(u.k); 

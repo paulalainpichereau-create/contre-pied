@@ -1,0 +1,13 @@
+// bots en ligne, forme du jour et choix de l'adversaire. Calcul pur
+import { robots, presents, adversaire, nouvelleCote, vise } from '../classement.js';
+let ko = 0; const ok = (n, c, x = '') => { if (!c) ko++; console.log(c ? 'OK  ' : 'KO  ', n, x); }, J = 864e5, T0 = 20800 * J;
+const ids = L => new Set(L.map(b => b.id)), base = robots(0, 60, T0);
+let ec = 0, saut = 0; for (let t = 0; t < 40; t += .25) { const R = robots(0, 60, T0 + t * J), S = robots(0, 60, T0 + (t + .25) * J); R.forEach((b, i) => { ec = Math.max(ec, Math.abs(b.cote - (400 + (i * 23 % 60) * 18))); saut = Math.max(saut, Math.abs(S[i].cote - b.cote)); }); } ok('la forme reste dans 30 points', ec <= 30 && ec > 25, `${ec} au plus, ${saut} en six heures`);
+ok('24 bots quand il n’y a personne, 6 au minimum', presents(0, 0, T0).length === 24 && presents(1, 0, T0).length === 23 && presents(10, 0, T0).length === 14 && presents(500, 0, T0).length === 6);
+ok('un joueur de plus : un seul bot s’en va', (() => { const a = ids(presents(3, 0, T0)), b = ids(presents(4, 0, T0)); return [...b].every(x => a.has(x)) && a.size === b.size + 1; })());
+let trou = 0, releve = 0, vus = new Set; for (let k = 0; k < 300; k++) { const t = T0 + k * 12e5 / 4, P = presents(1, 0, t), Q = ids(presents(1, 0, t + 3e5)); for (const b of P) vus.add(b.id); releve = Math.max(releve, P.filter(b => !Q.has(b.id)).length); for (let c = 400; c <= 1460; c += 20) trou = Math.max(trou, Math.min(...P.map(b => Math.abs(b.cote - c)))); }
+ok('toujours quelqu’un à ton niveau', trou <= 110, trou + ' points au plus'); ok('la relève est progressive', releve <= 8, releve + ' au plus en cinq minutes'); ok('tous les bots passent en ligne', vus.size === 60, vus.size);
+const moi = { id: 'a', cote: 1000, joues: 9 }, P = presents(1, 0, T0); ok('personne en face : un bot tout de suite', adversaire(moi, [], 0, P).robot); ok('un joueur cherche aussi : on joue contre lui', adversaire(moi, [{ id: 'b', cote: 1050 }], 0, P).id === 'b');
+ok('d’autres joueurs en ligne : on leur laisse quatre secondes', adversaire(moi, [], 2, P, 4) === null && adversaire(moi, [], 4, P, 4).robot); ok('un bot compte comme un joueur', nouvelleCote({ cote: 1000, joues: 20 }, { cote: 1000, robot: true }, 1) === 1016); ok('débutant : adversaire plus faible', adversaire({ id: 'n', cote: 1000, joues: 0 }, [], 0, P).cote < 900);
+ok('Milo, Ada, Suri, Téo, Viktor et Iris sont dans la ligue', ['Milo', 'Ada', 'Suri', 'Téo', 'Viktor', 'Iris'].every(n => base.some(b => b.nom === n)) && new Set(base.map(b => b.nom)).size === 60);
+console.log(ko ? ko + ' ÉCHECS' : 'TOUT VERT'); process.exit(ko ? 1 : 0);

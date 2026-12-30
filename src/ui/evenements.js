@@ -11,6 +11,7 @@ import { Player } from '../render/raquettes.js';
 import { burst } from '../render/effets.js';
 import { G, foeName } from './partie.js';
 import { txt, msg, hint, quick, WHY, TIP, pick, causeKill, CONSEIL, scoreUI } from './messages.js';
+import { touche } from './impact.js';
 import { duelEnd } from '../net/liaison.js';
 import { home, endScreen } from './menus.js';
 // ===== JEU : liaison moteur, rendu, interface =====
@@ -25,6 +26,7 @@ export function onEv(k, d) {
   else if (k === 'plan') { if (d.kind !== 'none') E.foe.swing(d.tc, d.kind === 'whiff' ? { x: d.p.x + (d.p.x < G.opp.x ? .2 : -.2), y: d.p.y, z: d.p.z } : d.p, 'top'); }
   else if (k === 'hit') { if (d.by === 0) lastTau = d.tau || 0;
     if (d.by === 0 && G.mode !== 'tuto') { const p = atterrit(G.path, G.fault), sv = d.q === 'service'; E.J.coups.push({ service: sv, kind: d.kind, drop: !!d.drop, q: d.q, tau: d.tau || 0, aim: sv || !G.last || G.last.aim == null ? null : G.last.aim, x: p && p.x, z: p && p.z, out: !!G.fault, ix: d.imp && d.imp.x, iy: d.imp && d.imp.y }); }
+    if (d.by === 0 && d.imp) touche(d.imp);
     if (d.by === 0) { d.drop ? SFX.drop() : SFX.hit(d.p, d.sp.t < -.3); E.shake = Math.max(E.shake, d.smash ? .05 : d.p * .018); if (d.q !== 'service') { const dr = d.kind !== 'block'; if (d.loin || d.derriere) quick(d.derriere ? 'Repêchée' : 'De justesse', '#e3e5ea', d.pos); else if (d.drop) { const ok = !d.popped; quick(!ok ? 'Trop haute' : d.soin > .8 ? 'Amortie parfaite' : 'Amortie', !ok ? '#e3e5ea' : d.soin > .8 ? '#ffd23f' : '#6fb6e8', d.pos); if (ok && d.soin > .8) burst(d.pos, 8, .9); sv.co = sv.co || {}; if (!ok && G.mode !== 'tuto' && (sv.co.am | 0) < 4) { sv.co.am = (sv.co.am | 0) + 1; hint(d.vite ? 'Sur une balle rapide, l’amortie remonte' : 'Amortie prise trop tard : elle remonte'); E.hintT = 1.8; } } else if (dr && d.q === 2) { quick(d.smash && G.mode !== 'tuto' ? 'Smash !' : 'Parfait', '#ffd23f', d.pos); burst(d.pos, d.smash ? 26 : 10, 1.6); } else if (d.smash && G.mode !== 'tuto') { quick('Smash !', '#ffd23f', d.pos); burst(d.pos, 20, 1.6); } else if (dr && d.q === 0) quick(d.tau < 0 ? 'Trop tôt' : 'Trop tard', '#e3e5ea', d.pos); else if (d.popped) quick('Trop haute', '#e3e5ea', d.pos); else if (dr && d.edge) quick('Décentré', '#e3e5ea', d.pos); else if (dr && d.soft) quick('Débordé', '#e3e5ea', d.pos); buzz(d.smash ? 45 : d.drop ? 6 : d.kind === 'block' ? 9 : d.q === 2 ? 26 : 14); } else { sv.nServe = (sv.nServe | 0) + 1; hint(''); buzz(12); } }
     else { if (d.duel) { E.foe.swing(0, d.pos, 'top'); E.foe.sw.rel = 1; } SFX.hit(d.p * .7, d.sp.t < -.3); if (d.smash) E.shake = .03; if (G.mode !== 'tuto' && !d.serve) coachHit(d); }
     if (G.rally >= 4 && G.mode !== 'tuto') { if (G.mode === 'match' && G.rally >= 13 && G.rally < 15) { quick('Ça s’emballe !', '#ff8f42', { x: 0, y: 1.5, z: -.2 }); SFX.ooh(.6); joie(.3, 2); } const r = $('#ral'); r.innerHTML = '<b>' + G.rally + '</b> frappes'; r.classList.add('on'); } scoreUI();

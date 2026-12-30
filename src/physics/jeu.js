@@ -7,6 +7,8 @@ import { OPPS, GOLD } from '../ai/adversaires.js';
 import { TUTO } from '../ai/entrainement.js';
 import { CERVEAU } from '../ai/cerveau.js';
 // ===== MOTEUR DE MATCH =====
+// où la balle rencontre la raquette, en rayons de palette (1 = le bord). Un geste traverse la balle : on garde le point de passage le plus proche
+export function impact(o, pose) { let x = o.dx || 0, y = -(o.dy || 0); const g = o.g; if (!pose && g.s > .1) { const k = (x * g.x + y * g.y) / (g.s * g.s); x -= k * g.x; y -= k * g.y; } return { x: x / CFG.rPal, y: y / CFG.rPal }; }
 export class Game {
   constructor(o = {}) {
     this.fixe = o.rnd || null; this.semer(1); this.gear = gearSum(); this.srv = null; this.emit = o.emit || (() => { }); this.aspect = 2.16;
@@ -198,8 +200,7 @@ export class Game {
     this.last = { tx, drop, soft: kind === 'block' || (kind === 'chop' && popped) || (kind === 'drive' && p < .3 && clear > .1), kind, smash, high, q, net, aim, kill, soin, popped, sauve };
     this.planOpp(this.launch(0, b, v, sp), p + (smash ? .25 : 0) + (kind === 'drive' ? .05 * gv : 0), sp, inc);
     if (this.mode === 'tuto') this.tutoHit(kind, g, tx, brut, tau, q);
-    let ix = o.dx, iy = -o.dy; if (kind !== 'block' && g.s > .1) { const k = (ix * g.x + iy * g.y) / (g.s * g.s); ix -= k * g.x; iy -= k * g.y; } // la raquette traverse la balle : on garde le point de passage le plus proche
-    this.emit('hit', { by: 0, imp: { x: ix / CFG.rPal, y: iy / CFG.rPal }, p, sp, q, kind, smash, pos: b, tau, soft, edge, drop, popped, soin, loin, derriere, vite: (this.inP || 0) > .62 });
+    this.emit('hit', { by: 0, imp: impact(o, kind === 'block'), p, sp, q, kind, smash, pos: b, tau, soft, edge, drop, popped, soin, loin, derriere, vite: (this.inP || 0) > .62 });
   }
   tutoHit(kind, g, tx, brut, tau, q) {
     const s = TUTO[this.step]; if (!s) return; const M = this.mes; let trop = false, z = null;
