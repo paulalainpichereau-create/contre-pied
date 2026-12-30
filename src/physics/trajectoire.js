@@ -11,7 +11,7 @@ function deriv(b) {
   b.vx += ax * D; b.vy += ay * D; b.vz += az * D; b.x += b.vx * D; b.y += b.vy * D; b.z += b.vz * D;
 }
 function bounce(b) {
-  b.vy = -b.vy * .87; const h = Math.hypot(b.vx, b.vz) || 1e-6, f = b.st >= 0 ? Math.min(1.3, .82 + .2 * b.st + .32 * Math.max(0, b.st - .75)) : Math.max(.12, .84 + b.st * 1.5 / h); // l'effet coupé freine la balle au rebond, surtout si elle est lente
+  b.vy = -b.vy * .87; const h = Math.hypot(b.vx, b.vz) || 1e-6, f = b.st >= 0 ? Math.min(1.3, .82 + .2 * b.st + .32 * Math.max(0, b.st - .75)) : Math.max(.12, .84 + b.st * 1.2 / h); // l'effet coupé freine la balle au rebond, surtout si elle est lente
   b.vx = b.vx * f + b.ss * .75; b.vz *= f; b.st *= .6; b.ss *= .4;
 }
 export function simulate(p, v, sp, maxT = 3.2) {

@@ -49,7 +49,7 @@ export const CERVEAU = {
   fireOpp(pl) {
     const c = this.cfg, b = { ...this.ball }, r = this.rnd; let tx, d = lerp(.85, 1.05, r()), T, sp, clear = .05, smash = false;
     const side = pl.side ? pl.side : r() < .62 ? -Math.sign(this.r.x - .5 || 1) : (r() < .5 ? -1 : 1); const soft = this.last && this.last.soft, att = pl.weak ? 0 : clamp(Math.max(pl.read ? .6 : pl.blk ? .4 : 0, pl.easy ? .5 * c.pun : 0, soft ? .6 * c.pun : 0, this.last && this.last.q < 2 && this.last.kind === 'drive' ? (c.press || 0) * (.5 + .5 * this.ton()) : 0), 0, .7); tx = side * Math.max(pl.u ?? r(), Math.min(1, att * 1.7)) * c.place * .62;
-    const u = r(); if (u < c.back * (pl.read ? .4 : 1)) sp = { t: -(.5 + r() * .4), s: 0 }; else sp = { t: c.top * (.6 + r() * .5), s: 0 }; if (r() < c.side) sp.s = (c.vrille ? (this.vr = -(this.vr || 1)) : r() < .5 ? -1 : 1) * (.34 + r() * .28 + (c.vrille || 0) * (.6 + .4 * this.ton()));
+    const u = r(); if (u < c.back * (pl.read ? .4 : 1)) sp = { t: -(.4 + r() * .25), s: 0 }; else sp = { t: c.top * (.6 + r() * .5), s: 0 }; if (r() < c.side) sp.s = (c.vrille ? (this.vr = -(this.vr || 1)) : r() < .5 ? -1 : 1) * (.34 + r() * .28 + (c.vrille || 0) * (.6 + .4 * this.ton()));
     const pw = clamp(c.pow * (.6 + r() * .7) + (this.last && this.last.kind === 'block' ? .12 : 0) + att, 0, 1); if (att > .3) { sp = { t: .85, s: sp.s * (c.vrille ? .85 : .5) }; d = lerp(1.0, 1.18, r()); } T = sp.t < -.3 ? .50 : lerp(.60, .32, pw) - att * .18;
     if (pl.weak) { sp = { t: .05, s: 0 }; T = .80; d = .92; tx *= .6; clear = .3; }
     else if (b.y > 1.08 && r() < c.smash) { smash = true; T = .27; sp = { t: .3, s: 0 }; }

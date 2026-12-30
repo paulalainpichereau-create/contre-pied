@@ -10,7 +10,6 @@ import { ball, blob, TN, tG, tP, tC, trail, spinCol, me, myR, hero, ringA, ringB
 import { foule, vitFoule, fouleLarge } from './render/foule.js';
 import { G } from './ui/partie.js';
 import { txt, hint } from './ui/messages.js';
-import { servUI } from './ui/service.js';
 import { OFF, GAIN } from './input/doigt.js';
 import { duo, P2P, codeOf, duoOpen, netTick } from './net/liaison.js';
 import { home, rondUI, sndUI } from './ui/menus.js';
@@ -40,7 +39,6 @@ function step(dt, now) {
   netTick(now);
   if (G.mode === 'duel' && !$('#rev').hidden) { txt($('#r1'), $('#e1').textContent); $('#r1').disabled = $('#e1').disabled; }
   const play = E.scr === 'play'; if (play) G.avance(dt, performance.now()); const live = E.scr === 'pause' ? 0 : dt, sdt = live * (G.pend ? .15 : G.slow || 1);
-  { const k = E.scr + G.state + G.mode; if (k !== E.svK) { E.svK = k; servUI(); } }
   if (E.hintT > 0 && (E.hintT -= dt) <= 0 && G.state !== 'myserve') hint('');
   // caméra
   if (E.scr === 'gear' || E.scr === 'duo') { const c = G.aspect < 1.9; hero.scale.setScalar(c ? 2.05 : 2.7); hero.position.y = c ? 1.47 : 1.56; } if (E.scr === 'gear' || E.scr === 'duo') hero.rotation.set(-.06, Math.sin(now / 1000 * .8) * .8, -.32, 'YXZ');
@@ -63,7 +61,7 @@ function step(dt, now) {
   // ma raquette : sous le doigt, à la profondeur de la balle
   const w = G.wait, r = G.r, tz = w && G.t > w.tb - .05 ? Math.max(.95, Math.min(2.7, b.z)) : 1.6; rz.z += (tz - rz.z) * Math.min(1, dt * 18); const u = hold(r.x, r.y, rz.z, b.z > 1.9 ? .3 : .6), g = G.gesture(performance.now());
   const mont = E.scr === 'org' && $('#oraq [data-v=tournoi]').getAttribute('aria-pressed') === 'true'; me.visible = on || mont; me.position.set(u.x, u.y, u.z); wsm.vx += (Math.max(-3, Math.min(3, g.x)) - wsm.vx) * Math.min(1, dt * 16); wsm.vy += (Math.max(-3, Math.min(3, g.y)) - wsm.vy) * Math.min(1, dt * 16);
-  me.rotation.set(-.12 - wsm.vy * .13, wsm.vx * -.12, .28 - wsm.vx * .16 + u.x * -.25); { const c = w && G.state === 'rally' && !G.pend && G.t < w.tc - .06 ? project(b.x, b.y, b.z, G.aspect) : null, o = (c && Math.hypot(c.x - r.x, c.y - r.y) < .11) || (G.state === 'rally' && G.by === 0 && G.t < .25) ? .42 : 1; myR.traverse(m => { if (m.material) { m.material.transparent = true; m.material.opacity += (o - m.material.opacity) * Math.min(1, dt * 20); } }); }
+  me.rotation.set(-.12 - wsm.vy * .13, wsm.vx * -.12, .28 - wsm.vx * .16 + u.x * -.25); { const c = w && G.state === 'rally' && !G.pend && G.t < w.tc - .06 ? project(b.x, b.y, b.z, G.aspect) : null, o = (c && Math.hypot(c.x - r.x, c.y - r.y) < .11) || (G.state === 'rally' && G.by === 0 && G.t < .25) || (G.state === 'myserve' && u.y > .8) ? .42 : 1; myR.traverse(m => { if (m.material) { m.material.transparent = true; m.material.opacity += (o - m.material.opacity) * Math.min(1, dt * 20); } }); }
   if (G.pend) me.scale.setScalar(1.08); else me.scale.setScalar(u.k); 
   if (mont) { me.position.set(.5, .98, 1.55); me.rotation.set(-.1, .25, -.3); me.scale.setScalar(.75); }
   // repère de frappe

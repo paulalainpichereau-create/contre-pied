@@ -12,4 +12,4 @@ export function normal(g, r) { // vitesse mesurée -> vitesse type du moteur, le
   if (!r || !g.s) return g; const bas = g.y < -.35 * g.s; if (bas ? !r.d : !r.n) return g;
   const s = parPaliers(g.s, bas ? [[r.d, 1.4], [Math.sqrt(r.d * r.c), CFG.dropS], [r.c, 3.7]] : [[r.n, 2.2], [r.f, 3.9]]), k = s / g.s; return { x: g.x * k, y: g.y * k, s };
 }
-export const plat = g => Math.abs(g.y) < .36 * Math.abs(g.x); // le doigt court sur le côté : il rejoint la balle, il ne frappe pas
+export const plat = g => Math.abs(g.y) < .5 * Math.abs(g.x); // le doigt court sur le côté : il rejoint la balle, il ne frappe pas

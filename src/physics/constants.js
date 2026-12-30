@@ -9,7 +9,7 @@ export const CFG = {
   early: 0.15, late: 0.17,// fenêtre de frappe autour de l'instant idéal (s de jeu)
   netLag: .13, netT: .85, // une frappe parfaite prend de vitesse
   dropLag: .22,           // surprise de l'adversaire sur une amortie réussie (s)
-  lift: [.3, .3, .8], lat: [.3, .85], coupe: [.75, .35], gearFx: .28, rebond: .75, rPal: .072, gene: .9, // effets du joueur : lift, latéral, coupé ; part de la raquette par point d'effet
+  lift: [.3, .3, .8], lat: [.3, .85], coupe: [.5, .25], gearFx: .28, rebond: .75, rPal: .072, gene: .9, // effets du joueur : lift, latéral, coupé ; part de la raquette par point d'effet
   dropS: 2.7,             // vers le bas, sous cette vitesse : amortie
   buffer: 130,            // geste mémorisé (ms)
   tMin: .36, tSide: .55,  // temps minimal laissé au joueur (s) : au centre, puis en plus vers les bords
@@ -37,3 +37,4 @@ export const GEAR = {
 };
 export function gearSum(eq) { const r = { v: 0, c: 0, e: 0, t: 0 }; for (const k in GEAR) { const o = GEAR[k].find(o => o.id === (eq || {})[k]) || GEAR[k][0]; for (const a in o.m) r[a] += o.m[a]; } return r; }
 export const ZONE = .62; // amortie réussie : premier rebond à moins de 62 cm du filet
+export const SERVICE = .64; // la balle de service se place jusqu'à 64 cm à gauche ou à droite de l'axe

@@ -1,5 +1,5 @@
 import { clamp, lerp, hasard } from './outils.js';
-import { TB, CFG, gearSum, ZONE } from './constants.js';
+import { TB, CAM, CFG, gearSum, ZONE, SERVICE } from './constants.js';
 import { project } from './projection.js';
 import { simulate, flight, solve, solveServe, firstZ } from './trajectoire.js';
 import { mediane, reglage, normal, plat } from './geste.js';
@@ -24,7 +24,7 @@ export class Game {
     this.guess = null; this.blk = 0; this.dc = 0; this.rally = 0; this.path = null; this.plan = null; this.trail0 = 0; this.wait = null; this.pend = null; this.buf = null; this.slow = 1; { const q = this.mode === 'match' && this.hist ? this.predict() : null; this.oppGoal = { x: q && q.habit ? q.x * .35 * q.k * this.cfg.read : 0, z: this.cfg.bz }; }
     if (this.mode === 'tuto') { this.state = 'oppserve'; this.t = 0; this.tServe = 1.1; this.oppGoal = null; this.ball = this.handBall(); this.emit('toss', { t: this.tServe }); return; }
     const s = this.server(); this.emit('serve', { who: s });
-    if (s === 0) { this.state = 'myserve'; this.t = 0; this.ball = { x: .12, y: 1.02, z: 1.55 }; }
+    if (s === 0) { this.state = 'myserve'; this.t = 0; this.ball = { x: this.sx ?? .12, y: 1.02, z: 1.55 }; }
     else { this.state = 'oppserve'; this.t = 0; this.tServe = 1.35; this.ball = this.handBall(); this.emit('toss', { t: this.tServe }); }
   }
   handBall() { return this.mode === 'tuto' ? { x: 0, y: 1.05, z: -1.45 } : { x: this.opp.x + .1, y: 1.05, z: this.opp.z + .38 }; }
@@ -89,9 +89,11 @@ export class Game {
   fromAbove(ms, y, win = 170, gap = .11) { const a = this.tr; let top = 9; for (let i = a.length - 1; i >= 0 && ms - a[i][0] < win; i--) top = Math.min(top, a[i][2]); return top < y - gap; }
   tick(dt, ax, ay, bx, by, ms) {
     if (this.state === 'myserve') {
-      const b = this.ball; b.y = 1.02 + Math.sin(this.t * 3) * .012; const p = project(b.x, b.y, b.z, this.aspect), g = this.gesture(ms);
+      // la balle suit le doigt à gauche et à droite le long de la table ; un geste vif la sert de là où elle est
+      const b = this.ball; b.y = 1.02 + Math.sin(this.t * 3) * .012; const p = project(b.x, b.y, b.z, this.aspect), g = this.gesture(ms), ou = x => clamp((x - .5) * 2 * CAM.K * p.d, -SERVICE, SERVICE);
       if (this.srv && g.y < -.2 * g.s) return; // élan vers le bas : on attend la vraie frappe
-      if (this.held() && this.t > .25 && g.s > .8 && this.segDist(ax, ay, bx, by, p) < CFG.hitR * 1.15) { this.pend = { ms, g, serve: true }; this.emit('contact', { serve: true }); } return;
+      if (this.held() && this.t > .25 && g.s > .8 && Math.abs(g.y) > .35 * g.s && Math.min(ay, by) < p.y + CFG.hitR && Math.max(ay, by) > p.y - CFG.hitR) { if (Math.abs(ou(bx) - b.x) > .3) b.x = ou(bx); this.sx = b.x; this.pend = { ms, g, serve: true }; this.emit('contact', { serve: true }); return; }
+      if (this.held() && (g.s < .8 || Math.abs(g.y) <= .35 * g.s)) { b.x += (ou(bx) - b.x) * (1 - Math.exp(-dt * 16)); this.sx = b.x; } return;
     }
     if (this.state === 'oppserve') { if (this.t < this.tServe) { if (this.mode === 'tuto') { this.ball = this.handBall(); return; } const h = this.handBall(), k = clamp((this.t - this.tServe + .62) / .62, 0, 1); this.ball = { x: h.x - .22 * k, y: h.y + 4 * .42 * k * (1 - k), z: h.z + .1 * k }; } else this.oppServe(); return; }
     if (!this.path) return;
@@ -147,9 +149,9 @@ export class Game {
   fireServe(g) {
     g = normal(g, this.cal);
     const s = clamp((g.s - .8) / 3.4, 0, 1), a = Math.atan2(g.x, Math.abs(g.y) + 1e-6), up = g.y > 0, R = this.srv || {}, e = up ? R.e || 'libre' : 'coupe', court = up ? !!R.court : true, fx = Math.max(.4, 1 + CFG.gearFx * this.gear.e); // effet et longueur choisis avant de servir ; le geste donne la direction et la force. Vers le bas : coupé court
-    const sp = e === 'coupe' ? { t: -(.6 + .3 * s) * fx, s: 0 } : e === 'gauche' || e === 'droite' ? { t: .15, s: (e === 'gauche' ? -1 : 1) * (1.5 + .3 * s) * fx } : e === 'lift' ? { t: (.55 + .35 * s) * fx, s: 0 } : { t: .15 + .5 * s, s: clamp(g.x / 4, -.6, .6) };
+    const sp = e === 'coupe' ? { t: -(.42 + .2 * s) * fx, s: 0 } : e === 'gauche' || e === 'droite' ? { t: .15, s: (e === 'gauche' ? -1 : 1) * (1.5 + .3 * s) * fx } : e === 'lift' ? { t: (.55 + .35 * s) * fx, s: 0 } : { t: .15 + .5 * s, s: clamp(g.x / 4, -.6, .6) };
     sp.t = clamp(sp.t, -1.1, 1.3); sp.s = clamp(sp.s, -2, 2); // le premier rebond mange plus de la moitié de l'effet latéral
-    this.isServe = true; const tx = clamp(Math.sin(a) * .8 + this.g() * .04, -.6, .6), p = { ...this.ball }, v = solveServe(p, tx, court ? (sp.t < -.4 ? -.62 : -.5) : -1.05, (court ? lerp(3.0, 3.8, s) : lerp(3.6, 5.2, s)) + (sp.t < -.4 ? (court ? .5 : 1.5) * -sp.t : 0), sp);
+    this.isServe = true; const tx = clamp(this.ball.x * .8 + Math.sin(a) * 1.05 + this.g() * .04, -.6, .6), p = { ...this.ball }, v = solveServe(p, tx, court ? (sp.t < -.4 ? -.62 : -.5) : -1.05, (court ? lerp(3.0, 3.8, s) : lerp(3.6, 5.2, s)) + (sp.t < -.4 ? (court ? .5 : 1.5) * -sp.t : 0), sp);
     this.planOpp(this.launch(0, p, v, sp), .2 + s * (court ? .1 : .3), this.mode === 'duel' ? sp : { t: sp.t * .8, s: sp.s * .5 }, null); this.isServe = false; this.rally = 1; this.stats.hits++; this.emit('hit', { by: 0, p: s, sp, q: 'service', pos: p });
   }
   firePlayer(o) {
@@ -167,7 +169,7 @@ export class Game {
           const late = clamp((A - .045) / (.085 * qt * (1 + .12 * gt)), 0, 1), fast = clamp(((this.inP || 0) - .55) / .45, 0, 1) * (q === 2 ? .35 : .6);
           soin = clamp(1 - .75 * late * late - .4 * clamp(side / (.09 * qt), 0, 1) - fast + .06 * gt, 0, 1); popped = soin < .3;
           const k = clamp((s - CFG.swipe) / (CFG.dropS - CFG.swipe), 0, 1); clear = lerp(.19, .012, Math.sqrt(soin)); d = lerp(.70, .30, soin) + .16 * k; T = lerp(.56, .47, soin);
-          sp = { t: -.9, s: clamp(g.x / s, -1, 1) * .15 }; p = popped ? .08 : .15;
+          sp = { t: -.78, s: clamp(g.x / s, -1, 1) * .15 }; p = popped ? .08 : .15;
         } else { const k = clamp((s - CFG.dropS) / 2.2, 0, 1); popped = q === 0 || ((this.inP || 0) > .62 && q < 2); sp = { t: -(CFG.coupe[0] + CFG.coupe[1] * k), s: clamp(g.x / s, -1, 1) * .45 }; T = .47 - .05 * k; d = lerp(.80, 1.08, k); clear = popped ? .16 : .04; p = popped ? .08 : .2 + .13 * k; } }
       else { kind = 'drive'; const p0 = p; this.dc = 0; const up = clamp(g.y / s, 0, 1); sp = { t: CFG.lift[0] + up * (CFG.lift[1] + CFG.lift[2] * p), s: clamp(g.x / s, -1, 1) * (CFG.lat[0] + CFG.lat[1] * p) }; soft = ((!q && !(haute && A < .11)) || ((this.inP || 0) > .62 && this.rnd() < (q === 2 ? .10 : .55))); if (edge) { p *= .72; tx += (Math.sign(o.dx) || 1) * .16; } if (soft) { p *= .45; clear = this.mode === 'duel' ? .36 : .2; } if (rush) { if (this.mode === 'duel' && p0 > .6 && q < 2) panic = (p0 - .6) * 1.5; const k = q === 2 ? .8 : .5; tx *= q === 2 ? .95 : .8; p = Math.min(p, k * .75); } T = lerp(.56, .30, p); d = 1.0 + panic; }
     }

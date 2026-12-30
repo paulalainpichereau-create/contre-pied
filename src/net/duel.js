@@ -16,12 +16,11 @@ export class Duel extends Game {
   msg(o) { this.send({ n: ++this.out, pt: this.pt, sc: [...this.score], ...o }); }
   // temps réel (ms) entre la frappe et l'instant idéal de l'autre, identique sur les deux téléphones
   heat() { return clamp((this.rally - 2) / 8, 0, 1.7); } // l'échange s'emballe : balles plus rapides, moins de temps
-  pace(path, w, hard, pw = 0) { // une frappe appuyée laisse un peu moins de temps
-    const gs = this.cfg.gs * (1 + Math.min(.16, this.rally * .012)) * (1 + .3 * this.heat()), q = path.at(w.tc), off = Math.abs(project(q.x, 1, CFG.zc, 2.16).x - .5), real = w.tc / gs, need = Math.max((CFG.tMin + CFG.tSide * off) * (hard ? .58 - .08 * this.heat() : .84 - .17 * this.heat() - .34 * clamp((pw - .5) / .4, 0, 1)), ((hard ? CFG.tVif : CFG.tHumain) + CFG.tCourse * off) * (1 - .13 * this.heat() - (hard ? 0 : .38 * clamp((pw - .5) / .4, 0, 1)))); return { real, k: Math.min(1, real / need) }; }
+  pace(path, w, hard) { const gs = this.cfg.gs * (1 + Math.min(.16, this.rally * .012)) * (1 + .3 * this.heat()), q = path.at(w.tc), off = Math.abs(project(q.x, 1, CFG.zc, 2.16).x - .5), real = w.tc / gs, need = Math.max((CFG.tMin + CFG.tSide * off) * (hard ? .58 - .08 * this.heat() : .84 - .26 * this.heat()), ((hard ? CFG.tVif : CFG.tHumain) + CFG.tCourse * off) * (1 - .22 * this.heat())); return { real, k: Math.min(1, real / need) }; }
   planOpp(w, pw, sp) { if (this.mode !== 'duel') return super.planOpp(w, pw, sp, null);
     const P = this.path.P, D = CFG.DT, b = this.launched, sm = !this.isServe && this.last && this.last.smash; this.plan = null; this.oppGoal = null; this.wrong = !!w && Math.abs(w.p.x + this.remote.x * 1) > .75;
     this.msg({ k: 's', p: [b.p.x, b.p.y, b.p.z].map(r4), v: [b.v.x, b.v.y, b.v.z].map(r4), sp: [r4(sp.t), r4(sp.s)], sv: this.isServe ? 1 : 0, f: this.fault ? [r4(this.fault.t), this.fault.why] : 0, pw: r4(Math.min(1, pw)), sm: sm ? 1 : 0, dt: Math.round(this.now - (this.tRecv || this.now)), r: this.rally });
-    this.tSent = this.now; this.goal = w ? { tc: w.tc, ...this.pace(this.path, w, sm, r4(Math.min(1, pw))) } : null; }
+    this.tSent = this.now; this.goal = w ? { tc: w.tc, ...this.pace(this.path, w, sm) } : null; }
   launch(by, p, v, sp) {
     if (by === 0 && this.mode === 'duel') for (let i = 0; i < 4; i++) { // jamais au ras de l'écran de l'autre
       const pa = simulate(p, v, sp, 1.9), e = pa.ev.filter(e => e.type === 'table' && e.side < 0)[0]; if (!e || Math.abs(e.x) > TB.W) break; const t = firstZ(pa, CFG.zc, -1, e.t); if (t > 1.9) break; const x = pa.at(t).x; if (Math.abs(x) <= .62) break; v = { ...v, x: v.x - Math.sign(x) * (Math.abs(x) - .58) / t }; }
@@ -42,7 +41,7 @@ export class Duel extends Game {
     const a = m.p || [], v = m.v || [], q = m.sp || [], p = { x: -num(a[0], -2, 2), y: num(a[1], .02, 2.6), z: -num(a[2], -.2, 3.4) }, prev = { ...this.ball };
     this.rally = num(m.r, 1, 999) | 0; this.isServe = !!m.sv; const sp = { t: num(q[0], -2, 2), s: -num(q[1], -2, 2) };
     const w = this.launch(1, p, { x: -num(v[0], -20, 20), y: num(v[1], -12, 12), z: -num(v[2], -25, 5) }, sp); this.isServe = false; this.tRecv = ms; this.recuSm = !!m.sm; this.recuAm = !m.sv && !m.sm && sp.t < -.6 && num(m.pw, 0, 1) < .16; this.inP = m.sm ? 1 : Math.min(1, num(m.pw, 0, 1) + .5 * this.heat()); this.inK = 1; this.stats.rally = Math.max(this.stats.rally, this.rally);
-    if (m.f) { this.fault = { t: num(m.f[0], .05, 3), why: String(m.f[1]).slice(0, 8) }; this.wait = null; } else if (w) { this.fault = null; this.wait = w; w.high = w.p.y >= 1.07 && !m.sv; this.inK = this.pace(this.path, w, !!m.sm, num(m.pw, 0, 1)).k; } else { this.msg({ k: 'o' }); }
+    if (m.f) { this.fault = { t: num(m.f[0], .05, 3), why: String(m.f[1]).slice(0, 8) }; this.wait = null; } else if (w) { this.fault = null; this.wait = w; w.high = w.p.y >= 1.07 && !m.sv; this.inK = this.pace(this.path, w, !!m.sm).k; } else { this.msg({ k: 'o' }); }
     this.tail = prev.y > 0 && Math.hypot(prev.x - p.x, prev.z - p.z) < 1.6 ? { x: prev.x - p.x, y: prev.y - p.y, z: prev.z - p.z } : null;
     this.emit('hit', { by: 1, p: num(m.pw, 0, 1), sp, smash: !!m.sm, serve: !!m.sv, pos: p, duel: true });
   }
