@@ -12,8 +12,8 @@ export const CFG = {
   lift: [.3, .3, .8], lat: [.15, .45], coupe: [.5, .25], gearFx: .28, rebond: .75, rPal: .088, gene: .9, // effets du joueur : lift, latéral, coupé ; part de la raquette par point d'effet
   dropS: 2.7,             // vers le bas, sous cette vitesse : amortie
   buffer: 130,            // geste mémorisé (ms)
-  tMin: .36, tSide: .55,  // temps minimal laissé au joueur (s) : au centre, puis en plus vers les bords
-  tHumain: .32, tVif: .24, tSmash: .20, tCourse: .62, // temps réel garanti : réagir, puis courir (s, s par largeur d'écran)
+  tMin: .40, tSide: .65,  // temps minimal laissé au joueur (s) : au centre, puis en plus vers les bords
+  tHumain: .36, tVif: .24, tSmash: .20, tCourse: .72, // temps réel garanti : réagir, puis courir (s, s par largeur d'écran)
   allonge: 1.25,          // portée d'une balle prise à bout de bras (x rayon de contact)
   hitstop: 65,            // arrêt à l'impact, pendant lequel le geste est lu (ms)
   zc: 1.55                // profondeur idéale de contact

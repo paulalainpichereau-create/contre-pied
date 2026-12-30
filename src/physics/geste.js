@@ -8,7 +8,7 @@ export function reglage(m, gs) { // m : vitesses relevées (largeurs/s) et déca
   r.ms = m.tau.length >= 4 ? Math.round(clamp(mediane(m.tau) / gs * 850, -60, 60)) : 0; return r;
 }
 const parPaliers = (s, P) => { let a = [0, 0]; for (const p of P) { if (s <= p[0]) return a[1] + (s - a[0]) * (p[1] - a[1]) / (p[0] - a[0]); a = p; } return Math.min(4.1, a[1] + (s - a[0]) * .06); }; // au-delà de ta frappe forte, la force plafonne
-const DOIGT = [[2.2, 2.2], [3.4, 2.7], [6.5, 3.8]]; // main inconnue : un doigt va vite sur un téléphone sans que l'on veuille frapper fort
+const DOIGT = [[2.5, 2], [4.5, 2.4], [8, 3.6]]; // main inconnue : un doigt va vite sur un téléphone sans que l'on veuille frapper fort
 export function normal(g, r) { // vitesse mesurée -> vitesse type du moteur, le sens du geste ne change pas
   if (!g.s || (r && r.brut)) return g; const bas = g.y < -.35 * g.s, su = r && (bas ? r.d : r.n);
   const s = parPaliers(g.s, !su ? DOIGT : bas ? [[r.d, 1.4], [Math.sqrt(r.d * r.c), CFG.dropS], [r.c, 3.7]] : [[r.n * .5, 1.35], [r.n, 2.2], [r.f, 3.6]]), k = s / g.s; return { x: g.x * k, y: g.y * k, s };
@@ -17,7 +17,7 @@ export function normal(g, r) { // vitesse mesurée -> vitesse type du moteur, le
 const rang = (a, q) => { const b = [...a].sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.floor(b.length * q))]; };
 export function ajuste(cal, F, gs) { // F : frappes { k: 'drive' ou 'chop', s: vitesse mesurée, tau } ; rend le nouveau réglage, ou l'ancien s'il manque des mesures
   const r = { ...(cal || {}) }, D = F.filter(f => f.k === 'drive').slice(-60), C = F.filter(f => f.k === 'chop').slice(-30), vers = (a, b) => a ? a + (b - a) * .5 : b;
-  if (D.length >= 15) { r.n = clamp(vers(r.n, rang(D.map(f => f.s), .45)), .9, 7); r.f = Math.max(r.n * 1.6, clamp(vers(r.f, rang(D.map(f => f.s), .92)), 0, 14)); const T = D.map(f => f.tau).filter(t => Math.abs(t) < .13); if (T.length >= 12) r.ms = Math.round(clamp((r.ms || 0) + mediane(T) / gs * 1000 * .35, -60, 60)); }
+  if (D.length >= 15) { r.n = clamp(vers(r.n, rang(D.map(f => f.s), .45)), .9, 7); r.f = Math.max(r.n * 1.6, clamp(vers(r.f, rang(D.map(f => f.s), .92)), 0, 14)); const T = D.map(f => f.tau).filter(t => Math.abs(t) < .18); if (T.length >= 12) r.ms = Math.round(clamp((r.ms || 0) + mediane(T) / gs * 1000 * .35, -90, 90)); }
   if (C.length >= 10) { r.d = clamp(vers(r.d, rang(C.map(f => f.s), .25)), .35, 6); r.c = Math.max(r.d * 1.7, clamp(vers(r.c, rang(C.map(f => f.s), .8)), 0, 13)); }
   return r.n || r.d ? { ms: 0, ...r } : null; }
 export const plat = g => Math.abs(g.y) < .5 * Math.abs(g.x); // le doigt court sur le côté : il rejoint la balle, il ne frappe pas
