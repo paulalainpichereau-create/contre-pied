@@ -3,7 +3,7 @@ import { TB } from '../physics/constants.js';
 import { $ } from '../ui/sauvegarde.js';
 // ===== RENDU : scène =====
 export const app = $('#app'), V3 = THREE.Vector3, v3 = (x, y, z) => new V3(x, y, z);
-export const R = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); app.before(R.domElement); R.domElement.id = 'vue';
+export const R = (() => { try { return new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); } catch (e) { const m = document.createElement('p'); m.className = 'sans3d'; m.textContent = 'Ce navigateur n’affiche pas la 3D. Ouvre Sidespin dans une version récente de Chrome, Safari, Edge ou Firefox.'; app.replaceChildren(m); throw e; } })(); app.before(R.domElement); R.domElement.id = 'vue';
 R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.12; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
 export const S = new THREE.Scene(); S.background = new THREE.Color('#16181d'); S.fog = new THREE.Fog('#16181d', 10, 24);
 export const cam = new THREE.PerspectiveCamera(60, .5, .05, 40);

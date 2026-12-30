@@ -162,3 +162,4 @@ html[data-forme] .cta:not(:disabled),html[data-forme] #sv button[aria-pressed=tr
 .dse{display:flex;justify-content:center;gap:18px;font-size:20px;color:var(--dim);margin-top:4px;font-variant-numeric:tabular-nums}.dse:empty{display:none}
 /* ===== écran large : la salle occupe tout l'écran, le jeu et les menus restent au centre ===== */
 .large #vig{position:fixed}
+.sans3d{position:absolute;inset:0;display:grid;place-content:center;padding:28px;text-align:center;font-size:24px;line-height:1.3;color:#fff}
