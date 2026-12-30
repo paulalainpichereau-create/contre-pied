@@ -1,11 +1,11 @@
 import { clamp } from '../physics/outils.js';
-import { TB, CFG } from '../physics/constants.js';
+import { TB, CFG, ARC } from '../physics/constants.js';
 import { project } from '../physics/projection.js';
 import { simulate, firstZ } from '../physics/trajectoire.js';
 import { Game } from '../physics/jeu.js';
 // ===== DUEL EN LIGNE : chaque téléphone est « moi » en bas, la balle de l'autre arrive en miroir =====
 // Celui qui frappe envoie sa trajectoire ; celui qui reçoit dit s'il l'a ratée. Le délai du réseau est caché dans le vol de la balle.
-export const DUEL = { id: 'duo', name: '', gs: .92, tol: .86, strict: 1.25, speed: 2, react: .2, bz: -1.85, read: 0, sr: 0, pun: 0, vs: 1, err: 0, place: .8, pow: .3 };
+export const DUEL = { id: 'duo', name: '', gs: .92 * ARC, tol: .95, strict: 1, speed: 2, react: .2, bz: -1.85, read: 0, sr: 0, pun: 0, vs: 1, err: 0, place: .8, pow: .3 };
 const num = (v, a, b) => clamp(Number.isFinite(+v) ? +v : 0, a, b), r4 = v => Math.round(v * 1e4) / 1e4;
 export class Duel extends Game {
   constructor(o) { super(o); this.send = o.send || (() => { }); this.rtt = 120; }

@@ -9,4 +9,4 @@ function feed(e, down) { const L = e.getCoalescedEvents && e.type === 'pointermo
 addEventListener('pointerdown', e => { if (E.scr !== 'play' || G.mode === 'voir' || e.target.closest('button')) return; audio(); pid = e.pointerId; feed(e, true); });
 addEventListener('pointermove', e => { if (E.scr === 'play' && G.mode !== 'voir' && (e.pointerId === pid || (e.pointerType === 'mouse' && pid === null))) feed(e, true); });
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (e.pointerId === pid) { if (e.pointerType !== 'mouse') G.input(0, 0, 0, false); pid = null; } });
-addEventListener('contextmenu', e => { if (e.target.tagName !== 'INPUT') e.preventDefault(); }); document.addEventListener('touchmove', e => { if (!(e.target.closest && e.target.closest('#log,#parts'))) e.preventDefault(); }, { passive: false });
+addEventListener('contextmenu', e => { if (e.target.tagName !== 'INPUT') e.preventDefault(); }); document.addEventListener('touchmove', e => { if (!(e.target.closest && e.target.closest('#log,#parts,#rev .rb,#tc,#of,.tto,#pod,#duo input'))) e.preventDefault(); }, { passive: false });

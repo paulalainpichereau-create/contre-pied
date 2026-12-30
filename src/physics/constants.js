@@ -2,14 +2,14 @@
 export const TB = { L: 1.37, W: 0.7625, H: 0.76, NET: 0.1525, R: 0.02 };
 export const CAM = { x: 0, y: 2.2, z: 5.6, ty: 0.98, tz: -0.3, K: 0.215 };
 export const CFG = {
-  G: 9.81, KD: 0.10, KM: 0.8, KS: 1.3, DT: 1 / 240,
+  G: 9.81, KD: 0.10, KM: 0.8, KS: .9, DT: 1 / 240,
   target: 11,             // points pour gagner
   swipe: 1.0,             // vitesse mini (largeurs d'écran/s) d'un vrai coup
   hitR: 0.118,            // rayon de contact (largeur d'écran)
   early: 0.15, late: 0.17,// fenêtre de frappe autour de l'instant idéal (s de jeu)
   netLag: .13, netT: .85, // une frappe parfaite prend de vitesse
   dropLag: .22,           // surprise de l'adversaire sur une amortie réussie (s)
-  lift: [.3, .3, .8], lat: [.3, .85], coupe: [.5, .25], gearFx: .28, rebond: .75, rPal: .072, gene: .9, // effets du joueur : lift, latéral, coupé ; part de la raquette par point d'effet
+  lift: [.3, .3, .8], lat: [.15, .45], coupe: [.5, .25], gearFx: .28, rebond: .75, rPal: .088, gene: .9, // effets du joueur : lift, latéral, coupé ; part de la raquette par point d'effet
   dropS: 2.7,             // vers le bas, sous cette vitesse : amortie
   buffer: 130,            // geste mémorisé (ms)
   tMin: .36, tSide: .55,  // temps minimal laissé au joueur (s) : au centre, puis en plus vers les bords
@@ -37,4 +37,5 @@ export const GEAR = {
 };
 export function gearSum(eq) { const r = { v: 0, c: 0, e: 0, t: 0 }; for (const k in GEAR) { const o = GEAR[k].find(o => o.id === (eq || {})[k]) || GEAR[k][0]; for (const a in o.m) r[a] += o.m[a]; } return r; }
 export const ZONE = .62; // amortie réussie : premier rebond à moins de 62 cm du filet
+export const ARC = .84; // vols plus tendus : la balle va plus vite dans un temps un peu ralenti, donc plus bas, au même rythme pour le joueur
 export const SERVICE = .64; // la balle de service se place jusqu'à 64 cm à gauche ou à droite de l'axe

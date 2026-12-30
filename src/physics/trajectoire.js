@@ -1,5 +1,5 @@
 import { clamp, lerp } from './outils.js';
-import { TB, CAM, CFG } from './constants.js';
+import { TB, CAM, CFG, ARC } from './constants.js';
 // ===== CAMERA : projection commune au jeu et au rendu =====
 export const _p = Math.atan2(CAM.y - CAM.ty, CAM.z - CAM.tz), _c = Math.cos(_p), _s = Math.sin(_p);
 // ===== PHYSIQUE =====
@@ -12,7 +12,7 @@ function deriv(b) {
 }
 function bounce(b) {
   b.vy = -b.vy * .87; const h = Math.hypot(b.vx, b.vz) || 1e-6, f = b.st >= 0 ? Math.min(1.3, .82 + .2 * b.st + .32 * Math.max(0, b.st - .75)) : Math.max(.12, .84 + b.st * 1.2 / h); // l'effet coupé freine la balle au rebond, surtout si elle est lente
-  b.vx = b.vx * f + b.ss * .75; b.vz *= f; b.st *= .6; b.ss *= .4;
+  b.vx = b.vx * f + b.ss * .5; b.vz *= f; b.st *= .6; b.ss *= .4;
 }
 export function simulate(p, v, sp, maxT = 3.2) {
   const b = { x: p.x, y: p.y, z: p.z, vx: v.x, vy: v.y, vz: v.z, st: sp.t, ss: sp.s };
@@ -46,12 +46,13 @@ export function flight(p, v, sp) {
 }
 // trouve la vitesse initiale qui fait tomber la balle sur (tx,tz)
 export function solve(p, tx, tz, T, sp, clear = .03) {
+  T *= ARC;
   let vy = (TB.H + TB.R - p.y + .5 * (CFG.G + CFG.KM * sp.t * 5) * T * T) / T, v;
-  for (let k = 0; k < 26; k++) {
+  for (let k = 0; k < 50; k++) {
     v = { x: (tx - p.x) / T, y: vy, z: (tz - p.z) / T }; let f;
     for (let i = 0; i < 9; i++) { f = flight(p, v, sp); v.x += (tx - f.x) / f.t * .9; v.z += (tz - f.z) / f.t * .9; }
     if (f.ny !== null && f.ny >= TB.H + TB.NET + TB.R + clear) return v;
-    vy += .14;
+    vy += .07;
   }
   return v;
 }
@@ -63,7 +64,7 @@ export function solveServe(p, tx, tz, speed, sp) {
     const b = f.b; b.y = TB.H + TB.R; bounce(b);
     const g = flight({ x: b.x, y: b.y, z: b.z }, { x: b.vx, y: b.vy, z: b.vz }, { t: b.st, s: b.ss });
     if (g.ny === null) continue;
-    const c = Math.abs(g.z - tz) + Math.max(0, TB.H + TB.NET + .05 - g.ny) * 40 + Math.max(0, g.ny - TB.H - .4) * 2 + Math.abs(i - 3) * .02;
+    const c = Math.abs(g.z - tz) + Math.max(0, TB.H + TB.NET + .05 - g.ny) * 40 + Math.max(0, g.ny - TB.H - .3) * 4 + Math.abs(i - 3) * .02;
     if (c < bc) { bc = c; best = v; }
   }
   best = best || { x: 0, y: -1, z: d * 4 };
