@@ -84,5 +84,5 @@ function ghost(now, rp, kf) { // main fantôme : montre le geste attendu
 }
 // crochets de test
 window.__jeu = { G, sv, etat() { const w = G.wait, a = app.getBoundingClientRect(), P = p => { const q = project(p.x, p.y, p.z, G.aspect); return { x: Math.round(a.left + q.x * a.width), y: Math.round(a.top + q.y * a.width) }; }; return { ecran: E.scr, phase: G.state, mode: G.mode, adversaire: G.cfg.name, score: G.score, echange: G.rally, balle: P(G.ball), cible: w ? { ...P(w.p), dansMs: Math.round((w.tc - G.t) / (G.cfg.gs * G.allure() * (G.slow || 1) * G.rate()) * 1000), haute: !!w.high, coupee: G.spinIn.t < -.3 } : null, adversaireX: +G.opp.x.toFixed(2), qualite: qual, imageMs: Math.round(fpsA) }; }, step, R, S, cam };
-sndUI(); rondUI(); home(); if (P2P && codeOf()) duoOpen(); addEventListener('hashchange', () => { if (P2P && codeOf() && !duo.playing) duoOpen(); }); requestAnimationFrame(frame); ouvreHabillage().then(ouvreTournoi);
+sndUI(); rondUI(); home(); if (P2P && codeOf()) duoOpen(); addEventListener('hashchange', () => { if (P2P && codeOf() && !duo.playing) duoOpen(); }); requestAnimationFrame(frame); window.__pret && window.__pret(); ouvreHabillage().then(ouvreTournoi);
 if (new URLSearchParams(location.search).get('debug') === 'determinism') import('./debug.js').then(d => d.affiche());

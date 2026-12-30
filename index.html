@@ -11,6 +11,20 @@
 <link rel="icon" type="image/svg+xml" href="/icone.svg">
 <link rel="stylesheet" href="/src/ui/style.css"></head><body>
 <div id="app">
+ <div id="chg"><b>Sidespin</b><p>Chargement…</p><i></i><button hidden>Recharger</button><small></small></div>
+ <style>#chg{position:absolute;inset:0;z-index:9;display:grid;place-content:center;justify-items:center;gap:14px;background:#0d0f13;color:#fff;text-align:center;padding:24px;font:600 20px/1.3 BC,"Arial Narrow",sans-serif}#chg b{font:900 60px/.9 BS,BC,sans-serif}#chg i{width:120px;height:5px;border-radius:3px;background:linear-gradient(90deg,#ffd23f 40%,#3a3f49 0) 0/200%;animation:chg 1.2s linear infinite}@keyframes chg{to{background-position:-200%}}#chg button{background:#ffd23f;color:#16181d;border-radius:6px;min-height:56px;padding:0 26px;font-size:24px}#chg small{font-size:14px;color:#cdd1d8;max-width:300px;overflow-wrap:anywhere;user-select:text;-webkit-user-select:text}</style>
+ <script>
+ // tant que le jeu n'a pas démarré : on le dit, on réessaie si un fichier n'arrive pas, et on montre l'erreur s'il y en a une
+ (function(){var c=document.getElementById('chg'),n=0,fini=false,q=function(s){return c.querySelector(s)};
+ function dit(t,d){if(fini)return;q('p').textContent=t;q('button').hidden=false;if(d)q('small').textContent=d}
+ q('button').onclick=function(){location.replace(location.pathname+'?r='+Date.now()+location.hash)};
+ window.__pret=function(){fini=true;c.remove()};
+ addEventListener('error',function(e){if(fini)return;var t=e.target,u=t&&(t.src||t.href);
+  if(u&&t!==window){if(t.tagName==='SCRIPT')encore(u);else if(t.rel==='stylesheet'&&!/[?&]r=/.test(location.search))q('button').click();return}
+  dit('Le jeu n’a pas pu démarrer.',(e.message||'')+' '+String(e.filename||'').split('/').pop()+':'+(e.lineno||'')+':'+(e.colno||''))},true);
+ function encore(u){if(fini)return;if(++n>3)return dit('Le jeu n’arrive pas jusqu’ici. Vérifie ta connexion.');q('p').textContent='Connexion difficile, je réessaie…';setTimeout(function(){import(u.split('?')[0]+'?r='+n).catch(function(e){/fetch|load|import/i.test(e.message)?encore(u):dit('Le jeu n’a pas pu démarrer.',e.message)})},700*n)}
+ setTimeout(function(){dit('C’est long… La connexion est peut-être lente.')},12000)})();
+ </script>
  <div id="vig"></div>
  <div id="hud" class="sa" hidden>
   <div id="sb"><span class="n"><span class="nn"><span id="me">Toi</span><i class="srv" id="v0"></i></span><span class="se" id="k0"></span></span><b class="s" id="s0">0</b><b class="s" id="s1">0</b><span class="n"><span class="nn"><i class="srv" id="v1"></i><span id="on"></span></span><span class="se" id="k1"></span></span><p id="ks" hidden></p></div>
