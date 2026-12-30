@@ -10,7 +10,7 @@ export function reglage(m, gs) { // m : vitesses relevées (largeurs/s) et déca
 const parPaliers = (s, P) => { let a = [0, 0]; for (const p of P) { if (s <= p[0]) return a[1] + (s - a[0]) * (p[1] - a[1]) / (p[0] - a[0]); a = p; } return Math.min(4.1, a[1] + (s - a[0]) * .06); }; // au-delà de ta frappe forte, la force plafonne
 const DOIGT = [[2.5, 2], [4.5, 2.4], [8, 3.6]]; // main inconnue : un doigt va vite sur un téléphone sans que l'on veuille frapper fort
 export function normal(g, r) { // vitesse mesurée -> vitesse type du moteur, le sens du geste ne change pas
-  if (!g.s || (r && r.brut)) return g; const bas = g.y < -.35 * g.s, su = r && (bas ? r.d : r.n);
+  if (!g.s || (r && r.brut)) return g; const bas = g.y < -CFG.bas * g.s, su = r && (bas ? r.d : r.n);
   const s = parPaliers(g.s, !su ? DOIGT : bas ? [[r.d, 1.4], [Math.sqrt(r.d * r.c), CFG.dropS], [r.c, 3.7]] : [[r.n * .5, 1.35], [r.n, 2.2], [r.f, 3.6]]), k = s / g.s; return { x: g.x * k, y: g.y * k, s };
 }
 // ===== RÉGLAGE CONTINU : les dernières frappes jouées disent ce que « normal » et « fort » veulent dire pour cette main =====

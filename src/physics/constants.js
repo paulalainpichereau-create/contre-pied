@@ -10,6 +10,8 @@ export const CFG = {
   netLag: .13, netT: .85, // une frappe parfaite prend de vitesse
   dropLag: .22,           // surprise de l'adversaire sur une amortie réussie (s)
   lift: [.3, .3, .8], lat: [.15, .45], coupe: [.5, .25], gearFx: .28, rebond: .75, rPal: .088, gene: .9, // effets du joueur : lift, latéral, coupé ; part de la raquette par point d'effet
+  tTrajet: .4,            // temps ajouté (s) quand la balle part loin de la raquette, par largeur d'écran à parcourir au-delà d'un quart
+  bas: .62,              // un geste ne coupe la balle que s'il descend franchement ; un geste de côté qui plonge un peu reste une frappe
   dropS: 2.7,             // vers le bas, sous cette vitesse : amortie
   buffer: 130,            // geste mémorisé (ms)
   tMin: .40, tSide: .65,  // temps minimal laissé au joueur (s) : au centre, puis en plus vers les bords

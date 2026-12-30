@@ -71,9 +71,9 @@ export class Game {
     if (this.state === 'idle' || this.state === 'over') { r.px = r.x; r.py = r.y; return; }
     if (this.pend) { // hitstop : on lit le geste
       const g = this.gesture(ms), p = this.pend; if (!p.serve && !p.cote && plat(g) && g.s > CFG.swipe * 1.4 && (r.x - p.bx) * Math.sign(g.x) > .10) { p.cote = true; p.g = g; this.loin = false; } if (p.cote && g.x * p.g.x < 0 && g.s > CFG.swipe * 1.4) p.g = g; if (g.s > CFG.swipe && p.g.s < CFG.swipe * .75 && !p.serve) p.tau += (ms - p.ms) / 1000 * this.cfg.gs + .03; if ((g.s > p.g.s && !(plat(g) && !plat(p.g))) || (g.y > CFG.swipe && p.g.y < 0) || (!p.serve && plat(p.g) && !plat(g) && (g.s > CFG.swipe * .75 || (g.s > .45 && g.y < -.75 * g.s)))) p.g = g;
-      if (p.g.y < -.35 * p.g.s && p.g.s > CFG.swipe * .75 && !p.serve) { const b = this.ball, f = 1 - Math.exp(-dt * 26); if (b.z > 1.5) b.z += (1.5 - b.z) * f; if (b.y < .90) b.y += (.90 - b.y) * f; }
+      if (p.g.y < -CFG.bas * p.g.s && p.g.s > CFG.swipe * .75 && !p.serve) { const b = this.ball, f = 1 - Math.exp(-dt * 26); if (b.z > 1.5) b.z += (1.5 - b.z) * f; if (b.y < .90) b.y += (.90 - b.y) * f; }
       r.px = r.x; r.py = r.y; this.moveOpp(dt * .3);
-      if (ms - p.ms >= (p.g.y < -.35 * p.g.s && p.g.s > this.doux() * 1.6 && !p.serve ? 115 : CFG.hitstop)) { this.pend = null; if (p.serve) this.fireServe(p.g); else { this.demiTour(p, ms); this.arret(p, ms); this.firePlayer(p); } } return;
+      if (ms - p.ms >= (p.g.y < -CFG.bas * p.g.s && p.g.s > this.doux() * 1.6 && !p.serve ? 115 : CFG.hitstop)) { this.pend = null; if (p.serve) this.fireServe(p.g); else { this.demiTour(p, ms); this.arret(p, ms); this.firePlayer(p); } } return;
     }
     let sc = this.cfg.gs * this.allure(); this.slow = 1;
     if (this.state === 'point') this.slow = this.ptSlow || 1;
@@ -120,11 +120,11 @@ export class Game {
       if (this.elan && (ms - this.elan.ms > 450 || (g.y < -.5 * g.s && g.s > 1.2) || (plat(this.elan.g) && g.x * this.elan.g.x < 0 && g.s > .9))) this.elan = null;
       if (this.elan) { if (this.ball.y >= 1.07 || tau >= 0) return this.contact(Math.max(-.04, Math.min(.04, tau)), this.elan.g, p.x + (bx - p.x) * .5, p.y + (by - p.y) * .5, p, ms, plat(this.elan.g)); return; }
     }
-    if (this.held() && near < R && g.s > (tau < -.05 ? 1.7 : CFG.swipe) && through > .025 && (!plat(g) || cote) && !(g.y < -.35 * g.s && (tau < -.05 || !this.fromAbove(ms, p.y)))) {
+    if (this.held() && near < R && g.s > (tau < -.05 ? 1.7 : CFG.swipe) && through > .025 && (!plat(g) || cote) && !(g.y < -CFG.bas * g.s && (tau < -.05 || !this.fromAbove(ms, p.y)))) {
       if (tau < -.07 && d < R * .7 && g.y > 0 && !w.high) return this.contact(tau, g, bx, by, p, ms, cote); // prise tôt, juste après le rebond : la raquette est sur la balle, elle la joue
       if (tau >= -.07) return this.contact(tau - through / g.s * this.cfg.gs, g, bx, by, p, ms, cote); this.buf = { ms, g }; // trop tôt pour frapper : c'est peut-être l'élan
     }
-    if (this.buf && (ms - this.buf.ms > 420 || (near < R * .5 && g.s < .6) || (g.y < -.35 * g.s && g.s > .4))) this.buf = null; // le doigt s'est posé sur la balle : il bloque
+    if (this.buf && (ms - this.buf.ms > 420 || (near < R * .5 && g.s < .6) || (g.y < -CFG.bas * g.s && g.s > .4))) this.buf = null; // le doigt s'est posé sur la balle : il bloque
     if (this.buf && tau >= .05) return this.contact(-.1, this.buf.g, bx, by, p, ms); // il n'a rien refait : frappe trop tôt
     if (this.held() && tau >= 0 && g.s > this.doux() && g.y < -.75 * g.s && near < R * .8 && this.fromAbove(ms, p.y, 300, .06)) return this.contact(tau, g, bx, by, p, ms); // descente douce : amortie
     if (this.held() && tau >= (g.s > .35 ? .07 : .045) && near < R * (tau < .12 ? .5 : 1)) return this.contact(tau, g, bx, by, p, ms);
@@ -159,8 +159,8 @@ export class Game {
     this.planOpp(this.launch(0, p, v, sp), .2 + s * (court ? .1 : .3), this.mode === 'duel' ? sp : { t: sp.t * .8, s: sp.s * .5 }, null); this.isServe = false; this.rally = 1; this.stats.hits++; this.emit('hit', { by: 0, p: s, sp, q: 'service', pos: p });
   }
   firePlayer(o) {
-    const L = this.mode === 'tuto' && TUTO[this.step], brut = o.g, sens = L && L.cal && (L.key === 'chop' ? brut.y < -.35 * brut.s : brut.y > 0) && brut.s > .3, g = sens ? { x: brut.x * L.vise / brut.s, y: brut.y * L.vise / brut.s, s: L.vise } : normal(brut, this.cal);
-    const tau0 = o.tau, tau = tau0 < -.05 ? Math.max(-.1, -.05 + (tau0 + .05) * .3) : tau0, w = o.w, haute = !!(o.w && o.w.high), derriere = tau0 > CFG.late, inc = { t: Math.max(-1, this.spinIn.t), s: this.spinIn.s }, b = { ...this.ball }, A = Math.abs(tau), { v: gv, c: gc, e: ge, t: gt } = this.gear, qt = 1.05 * this.cfg.tol * (this.mode === 'duel' ? 1 + .3 * this.heat() : 1) * (1 + (gc > 0 ? .06 : .075) * gc), side = g.s > .1 ? Math.abs(o.dx * -g.y - o.dy * g.x) / g.s / (1 + .3 * (o.wide || 0)) : 0, edge = g.s >= CFG.swipe * .75 && side > .062 * qt, q = (plat(g) && !o.cote) || g.s < CFG.swipe * .75 ? (A < .11 ? 1 : 0) : A < .025 * qt && side < .042 * qt ? 2 : A < .062 * qt * (g.y < -.35 * g.s ? 1.5 * (1 + .12 * gt) : 1) ? 1 : 0;
+    const L = this.mode === 'tuto' && TUTO[this.step], brut = o.g, sens = L && L.cal && (L.key === 'chop' ? brut.y < -CFG.bas * brut.s : brut.y > 0) && brut.s > .3, g = sens ? { x: brut.x * L.vise / brut.s, y: brut.y * L.vise / brut.s, s: L.vise } : normal(brut, this.cal);
+    const tau0 = o.tau, tau = tau0 < -.05 ? Math.max(-.1, -.05 + (tau0 + .05) * .3) : tau0, w = o.w, haute = !!(o.w && o.w.high), derriere = tau0 > CFG.late, inc = { t: Math.max(-1, this.spinIn.t), s: this.spinIn.s }, b = { ...this.ball }, A = Math.abs(tau), { v: gv, c: gc, e: ge, t: gt } = this.gear, qt = 1.05 * this.cfg.tol * (this.mode === 'duel' ? 1 + .3 * this.heat() : 1) * (1 + (gc > 0 ? .06 : .075) * gc), side = g.s > .1 ? Math.abs(o.dx * -g.y - o.dy * g.x) / g.s / (1 + .3 * (o.wide || 0)) : 0, edge = g.s >= CFG.swipe * .75 && side > .062 * qt, q = (plat(g) && !o.cote) || g.s < CFG.swipe * .75 ? (A < .11 ? 1 : 0) : A < .025 * qt && side < .042 * qt ? 2 : A < .062 * qt * (g.y < -CFG.bas * g.s ? 1.5 * (1 + .12 * gt) : 1) ? 1 : 0;
     const rush = (this.inP || 0) > .62; let soft = false, drop = false, popped = false, p, sp, tx, d, T, clear = .05, kind, aim = null, kill = false, soin = 0, sauve = false; const s = g.s, fx = Math.max(.3, 1 + CFG.gearFx * ge); // la raquette multiplie l'effet de tous les coups
     const loin = this.loin && !(s > CFG.swipe * 1.2 && g.y > 0 && !plat(g)); this.loin = false; // tendu au maximum, mais un vrai geste part quand même : c'est une frappe
     const course = (plat(g) && !o.cote) || !!o.pose;
@@ -168,7 +168,7 @@ export class Game {
     else {
       p = clamp((s - CFG.swipe * .75) / 3.2, 0, 1); const a = Math.atan2(g.x, Math.abs(g.y) + 1e-6); tx = clamp(Math.sin(a) * .92, -.62, .62); aim = course ? null : tx; // un geste à plat court après la balle, il ne vise pas
      
-      if (g.y < -.35 * s) { // vers le bas : geste doux = amortie, geste appuyé = balle coupée longue
+      if (g.y < -CFG.bas * s) { // vers le bas : geste doux = amortie, geste appuyé = balle coupée longue
         kind = 'chop'; drop = s < CFG.dropS;
         if (drop) { // la qualité vient du toucher et de la balle reçue, jamais du hasard
           const late = clamp((A - .045) / (.085 * qt * (1 + .12 * gt)), 0, 1), fast = clamp(((this.inP || 0) - .55) / .45, 0, 1) * (q === 2 ? .35 : .6);
