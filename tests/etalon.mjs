@@ -1,0 +1,4 @@
+// étalon des bots : chaque style, à chaque cran k, contre une main humaine moyenne qui vaut 1000. node tests/etalon.mjs [matchs] ; les valeurs vont dans ETALON (src/ai/automate.js)
+import {Automate,STYLES,main_k} from '../src/ai/automate.js';import {match} from './etalon-match.mjs';import {humain,T} from './etalon-main.mjs';
+const set=Automate.prototype.set;Automate.prototype.set=function(p){set.call(this,p);if(this.o.tac)this.main=humain(this.g,this.o,Math.random)};
+const N=+process.argv[2]||12;for(const s of Object.keys(STYLES)){const L=[];for(let k=.3;k<1.01;k+=.1){let w=0;for(let i=0;i<N;i++)w+=match(main_k(k,s),{prec:.07,tim:55,tac:i%2?T.varie:T.prudent}).g===0;const p=Math.max(.02,Math.min(.98,w/N));L.push(Math.round(1000+400*Math.log10(p/(1-p))))}console.log(s.padEnd(10),L.join(' '))}

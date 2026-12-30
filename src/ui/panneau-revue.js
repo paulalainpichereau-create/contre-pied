@@ -6,13 +6,14 @@ import { G } from './partie.js';
 import { txt } from './messages.js';
 // --- revue de match : panneau posé sur l'écran de fin (l'écran reste « end », la revanche à deux continue de vivre dessous)
 let rev = null, revT = 0;
-export function revPrete(nom) { // au coup de sifflet : bilan de l'objectif précédent, puis le suivant
-  rev = revue(E.J, E.tally, nom); const b = sv.but, t = b && butTenu(b, rev.M); rev.avant = t && { ...t, txt: butTxt(b) }; const o = $('#obj'); o.hidden = !t; if (t) { txt(o, (t.ok ? 'Objectif tenu : ' : 'Objectif manqué : ') + rev.avant.txt.toLowerCase() + (t.vu ? ` (${t.vu})` : '')); o.classList.toggle('ok', t.ok); track('objectif', { but: b.k, ok: t.ok }); } sv.but = rev.but; save();
+export function revPrete(nom, compet) { // en ligue et en tournoi, pas d'objectif jugé
+  // au coup de sifflet : bilan de l'objectif précédent, puis le suivant
+  rev = revue(E.J, E.tally, nom); const b = compet ? null : sv.but, t = b && butTenu(b, rev.M); rev.avant = t && { ...t, txt: butTxt(b) }; const o = $('#obj'); o.hidden = !t; if (t) { txt(o, (t.ok ? 'Objectif tenu : ' : 'Objectif manqué : ') + rev.avant.txt.toLowerCase() + (t.vu ? ` (${t.vu})` : '')); o.classList.toggle('ok', t.ok); track('objectif', { but: b.k, ok: t.ok }); } sv.but = rev.but; save();
 }
 export function revFerme(rejoue) { if ($('#rev').hidden) return; $('#rev').hidden = true; track('revue', { s: Math.round((performance.now() - revT) / 1000), rejoue: !!rejoue }); }
 export function revOuvre() {
   if (!rev) return; revT = performance.now(); const M = rev.M, P = v => Math.round(v * 100) + ' %', X = x => (150 + x * 150).toFixed(1), Y = z => (134 + z * 76).toFixed(1), set = (s, h) => { $('#rev ' + s).innerHTML = h; };
-  txt($('#rev .rs'), $('#end .sc').textContent); const bloc = (s, v) => { $('#rev ' + s).hidden = !v; if (v) txt($('#rev ' + s + ' p'), v); }; bloc('.rf', rev.faible); bloc('.rg', rev.force);
+  $('#rev .rs').replaceChildren(...[...$('#end .sc').childNodes].map(n => n.cloneNode(true))); const bloc = (s, v) => { $('#rev ' + s).hidden = !v; if (v) txt($('#rev ' + s + ' p'), v); }; bloc('.rf', rev.faible); bloc('.rg', rev.force);
   const pts = E.J.coups.filter(c => !c.service && c.x !== null && c.x !== undefined && Math.abs(c.x) < .98 && c.z > -1.7);
   set('.rt', `<svg viewBox="0 0 300 138" role="img" aria-label="Où tes balles sont tombées : ${P(M.tombe[0])} à gauche, ${P(M.tombe[1])} au centre, ${P(M.tombe[2])} à droite"><rect x="${X(-TB.W)}" y="${Y(-TB.L)}" width="${TB.W * 300}" height="${TB.L * 76}" fill="#1f6f86" stroke="#ffffff" stroke-width="2"/><path d="M150 ${Y(-TB.L)}V134" stroke="#ffffff" stroke-opacity=".35"/><path d="M22 134H278" stroke="#ffffff" stroke-width="4"/>` + pts.map(c => c.out ? `<path d="M${X(c.x)} ${Y(c.z)}m-4 -4l8 8m0 -8l-8 8" stroke="#ff8f78" stroke-width="2.4" stroke-linecap="round"/>` : `<circle cx="${X(c.x)}" cy="${Y(c.z)}" r="${c.q === 2 ? 5 : 3.6}" fill="${c.q === 2 ? '#ffd23f' : '#ffffff'}" fill-opacity="${c.q === 2 ? 1 : .7}"/>`).join('') + '</svg>');
   set('.rz', [['Gauche', M.tombe[0]], ['Centre', M.tombe[1]], ['Droite', M.tombe[2]]].map(a => `<span${a[1] === Math.max(...M.tombe) && a[1] > .6 ? ' class="hot"' : ''}><b>${P(a[1])}</b>${a[0]}</span>`).join(''));

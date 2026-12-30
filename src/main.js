@@ -5,7 +5,7 @@ import { TUTO } from './ai/entrainement.js';
 import { $, sv } from './ui/sauvegarde.js';
 import { E } from './ui/etat.js';
 import { crowdG } from './ui/audio.js';
-import { app, v3, R, S, cam, spot, key, net, salleLarge } from './render/scene.js';
+import { app, v3, R, S, cam, spot, key, net, salleLarge, placeLogos } from './render/scene.js';
 import { ball, blob, TN, tG, tP, tC, trail, spinCol, me, myR, hero, ringA, ringB, zone, PN, pG, pP, pV } from './render/effets.js';
 import { foule, vitFoule, fouleLarge } from './render/foule.js';
 import { G } from './ui/partie.js';
@@ -16,6 +16,8 @@ import { duo, P2P, codeOf, duoOpen, netTick } from './net/liaison.js';
 import { home, rondUI, sndUI } from './ui/menus.js';
 import { ouvreHabillage } from './ui/habillage.js';
 import { ouvreTournoi } from './ui/tournoi.js';
+import { ticPodium, auPodium } from './ui/podium.js';
+import { camera as camPodium } from './render/podium.js';
 import './ui/ligue.js';
 import './ui/revue.js';
 import './render/raquettes.js';
@@ -26,7 +28,7 @@ let W = 0, Hh = 0, qual = 2, slowN = 0, fpsA = 16;
 function applyQ() { R.setPixelRatio(Math.min(devicePixelRatio || 1, qual === 2 ? 2 : qual === 1 ? 1.4 : 1)); R.shadowMap.enabled = spot.castShadow = qual > 0; S.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.needsUpdate = true); }); W = 0; }
 let Lg = 0;
 // la colonne de jeu (w) garde partout les mêmes proportions : sur un écran large, on ne fait qu'ouvrir la vue sur les côtés de la salle
-function resize() { const w = app.clientWidth, h = app.clientHeight, l = Math.max(w, innerWidth); if (w === W && h === Hh && l === Lg || !w) return; W = w; Hh = h; Lg = l; R.setSize(l, h, false); const large = l > w * 1.05; document.body.classList.toggle('large', large); salleLarge(large); fouleLarge(large); cam.aspect = l / h; cam.fov = 2 * Math.atan(CAM.K * h / w) * 180 / Math.PI; cam.updateProjectionMatrix(); G.aspect = h / w; }
+function resize() { const w = app.clientWidth, h = app.clientHeight, l = Math.max(w, innerWidth); if (w === W && h === Hh && l === Lg || !w) return; W = w; Hh = h; Lg = l; R.setSize(l, h, false); const large = l > w * 1.05; document.body.classList.toggle('large', large); salleLarge(large); fouleLarge(large); placeLogos(h / w, large); cam.aspect = l / h; cam.fov = 2 * Math.atan(CAM.K * h / w) * 180 / Math.PI; cam.updateProjectionMatrix(); G.aspect = h / w; }
 const hold = (sx, sy, z, ym) => { const u = unproject(sx, sy, z, G.aspect); let t = 1; if (u.y < ym || u.y > CAM.y + 3) { const rz = unproject(sx, sy, CAM.z - 1, G.aspect), dy = CAM.y - rz.y; t = dy > 0 ? (CAM.y - ym) / dy : 1; u.x = CAM.x + (rz.x - CAM.x) * t; u.y = ym; u.z = CAM.z - t; t = t / (CAM.z - z); } u.k = t; return u; }; // jamais sous le sol
 const A = v3(), B = v3(), rz = { z: 1.6 }, tmp = {}, ptv = v3(), wsm = { x: 0, y: 1, z: 1.7, vx: 0, vy: 0 };
 function frame(now) {
@@ -41,16 +43,17 @@ function step(dt, now) {
   { const k = E.scr + G.state + G.mode; if (k !== E.svK) { E.svK = k; servUI(); } }
   if (E.hintT > 0 && (E.hintT -= dt) <= 0 && G.state !== 'myserve') hint('');
   // caméra
-  if (E.scr === 'gear' || E.scr === 'duo') hero.rotation.set(-.06, Math.sin(now / 1000 * .8) * .8, -.32, 'YXZ');
+  if (E.scr === 'gear' || E.scr === 'duo') { const c = G.aspect < 1.9; hero.scale.setScalar(c ? 2.05 : 2.7); hero.position.y = c ? 1.47 : 1.56; } if (E.scr === 'gear' || E.scr === 'duo') hero.rotation.set(-.06, Math.sin(now / 1000 * .8) * .8, -.32, 'YXZ');
   E.camK += ((E.scr === 'home' || E.scr === 'gear' || E.scr === 'duo' ? 0 : E.scr === 'end' ? .35 : 1) - E.camK) * Math.min(1, dt * 4); const k = E.camK * E.camK * (3 - 2 * E.camK), th = now / 1000;
   { // l'amortie se regarde d'en haut : la caméra monte le temps que la balle meure, puis redescend avant que je rejoue
     const am = play && G.by === 0 && G.last && G.last.drop && !G.last.popped && (G.state === 'rally' || G.state === 'point') && !G.pend, zn = play && G.mode === 'tuto' && G.state === 'oppserve' && TUTO[G.step] && TUTO[G.step].key === 'drop' && G.t < G.tServe - .3;
     E.vueK += ((am || zn ? 1 : 0) - E.vueK) * Math.min(1, dt * (am ? 6.5 : zn ? 5 : 10)); if (E.vueK < .002) E.vueK = 0; }
   E.shake *= Math.exp(-dt * 11); const sx = (Math.random() - .5) * E.shake, sy = (Math.random() - .5) * E.shake;
   cam.position.set(lerp(.32 + Math.sin(th * .25) * .12, CAM.x, k) + sx, lerp(1.42, CAM.y, k) + sy, lerp(.95, CAM.z, k)); A.set(lerp(0, 0, k) + sx, lerp(E.scr === 'home' ? .76 + Math.max(0, Math.min(.16, (2.16 - G.aspect) * .27)) : .88, CAM.ty, k), lerp(-1.85, CAM.tz, k)); if (E.vueK) { cam.position.y += 1.75 * E.vueK; cam.position.z -= 1.3 * E.vueK; A.y -= .15 * E.vueK; A.z -= .35 * E.vueK; } cam.lookAt(A);
+  ticPodium(dt, now); if (auPodium()) { cam.userData.haut = G.aspect; camPodium(); }
   // adversaire
   const inPath = G.path && G.by === 0, vu = G.vue(), b = vu.b, on = E.scr === 'play' || E.scr === 'pause', rt = G.state === 'oppserve' ? G.t : inPath ? G.t : 99;
-  { const v = E.scr === 'org' ? 1 : E.scr === 'home' && $('#home').classList.contains('hab') ? 2 : 0; if (v !== E.vo) { E.vo = v; E.voH = 0; } if (v && E.voH !== Hh) { E.voH = Hh; v === 1 ? cam.setViewOffset(W, Hh, 0, Hh * .3, W, Hh) : cam.setViewOffset(W, Hh, -W * .23, -Hh * .015, W, Hh); } else if (!v && cam.view && cam.view.enabled) cam.clearViewOffset(); }
+  { const v = E.scr === 'org' ? 1 : E.scr === 'home' && $('#home').classList.contains('hab') ? 2 : 0; if (v !== E.vo) { E.vo = v; E.voH = 0; } if (v && E.voH !== Hh + Lg / 1e4) { E.voH = Hh + Lg / 1e4; v === 1 ? cam.setViewOffset(Lg, Hh, 0, Hh * .3, Lg, Hh) : cam.setViewOffset(Lg, Hh, -W * .23, -Hh * .015, Lg, Hh); } /* toujours la largeur de l'image, sinon la vue s'étire sur écran large */ else if (!v && cam.view && cam.view.enabled) cam.clearViewOffset(); }
   if (E.foe) { if (E.foe.sw && G.by === 1 && G.state === 'rally' && !E.foe.sw.rel) { E.foe.sw.rel = 1; E.foe.sw.tc = 0; } E.foe.update(sdt, G.opp.x, G.opp.z, { at: (G.mode === 'duel' || G.mode === 'voir') && on ? { x: G.opp.x, y: G.opp.y || 1 } : null, menu: !on && (E.scr === 'home' || E.scr === 'gear' || E.scr === 'duo'), rt: E.foe.sw && E.foe.sw.rel ? G.t : rt, ended: G.state === 'point', look: on ? b : cam.position, toss: G.state === 'oppserve' && G.tServe - G.t > .45 ? b : null }); }
   // balle, ombre, traînée
   zone.visible = E.scr === 'play' && G.mode === 'tuto' && !!TUTO[G.step] && TUTO[G.step].key === 'drop'; if (zone.visible) zone.material.opacity = .56 + .12 * Math.sin(now / 260);
@@ -70,7 +73,7 @@ function step(dt, now) {
   // particules, filet, public, ambiance
   for (let i = 0; i < PN; i++) { const p = pV[i]; if (p.l > 0) { p.l -= live; p.y -= 3 * live; pP[i * 3] += p.x * live; pP[i * 3 + 1] += p.y * live; pP[i * 3 + 2] += p.z * live; if (p.l <= 0) pP[i * 3 + 1] = -9; } } pG.attributes.position.needsUpdate = true;
   if (net.userData.k > .02) { net.userData.k *= Math.exp(-dt * 6); const p = net.geometry.attributes.position, q = net.userData.k * Math.cos(now * .03) * .06; for (let i = 0; i < p.count; i++) p.setZ(i, q * Math.exp(-((p.getX(i) - net.userData.x) ** 2) * 18)); p.needsUpdate = true; }
-  const exc = G.state === 'point' && G.mode === 'match' ? 1 : Math.min(1, (G.rally || 0) / 14); { const pub = !(on && G.mode === 'tuto'); foule.visible = pub; if (pub) vitFoule(dt, on ? Math.min(1, (G.rally || 0) / 12) : 0, qual, on ? .3 + .1 * Math.min(1, Math.max(0, G.state === 'point' ? 1 : 0)) : E.scr === 'home' && !$('#home').classList.contains('hab') ? .3 : .2); } if (crowdG) crowdG.gain.value += ((G.mode === 'tuto' && on ? 0 : on ? .05 + exc * .16 : .03) - crowdG.gain.value) * .05;
+  const exc = G.state === 'point' && G.mode === 'match' ? 1 : Math.min(1, (G.rally || 0) / 14); { const pub = !(on && G.mode === 'tuto'); foule.visible = pub; if (pub) vitFoule(dt, on ? Math.min(1, (G.rally || 0) / 12) : 0, qual, on ? .3 + .1 * Math.min(1, Math.max(0, G.state === 'point' ? 1 : 0)) : E.scr === 'home' && !$('#home').classList.contains('hab') ? .3 : auPodium() ? .42 : .2); } if (crowdG) crowdG.gain.value += ((G.mode === 'tuto' && on ? 0 : on ? .05 + exc * .16 : .03) - crowdG.gain.value) * .05;
   key.intensity = lerp(1.25, .55, k);
 }
 function ghost(now, rp, kf) { // main fantôme : montre le geste attendu

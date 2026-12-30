@@ -13,11 +13,11 @@ function mesures(J) { // tout ce qu'un objectif peut viser
   return { tombe: [tg, T.length ? 1 - tg - td : 0, td], n, gestes: geste.length, gauche: G, centre: n ? 1 - G - D : 0, droite: D, cote: Math.max(G, D), alt: part(alt, n - 1), tot: part(geste.filter(c => c.q === 0 && c.tau < 0).length, geste.length), tard: part(geste.filter(c => c.q === 0 && c.tau >= 0).length, geste.length), bon: part(geste.filter(c => c.q === 1).length, geste.length), parf: part(geste.filter(c => c.q === 2).length, geste.length), bloc: part(f.length - geste.length, f.length), long: perdu('long'), net: perdu('net'), contre: J.points.filter(p => p.who === 1 && p.fin === 'contre').length, amortie: part(f.filter(c => c.drop).length, f.length) };
 }
 const BUT = { // sens : -1 = au plus, 1 = au moins
-  cote: [-1, v => `Pas plus de ${pct(v)} % de frappes vers le même côté`], alt: [-1, () => 'Joue parfois deux fois de suite du même côté'], centre: [-1, v => `Moins de ${pct(v)} % de frappes au centre`],
-  tot: [-1, v => `Moins de ${pct(v)} % de frappes trop tôt`], amortie: [-1, v => `Moins de ${pct(v)} % d’amorties`], tard: [-1, v => `Moins de ${pct(v)} % de frappes trop tard`], parf: [1, v => `Au moins ${pct(v)} % de frappes parfaites`], bloc: [-1, v => `Moins de ${pct(v)} % de blocs`],
+  cote: [-1, v => `Pas plus de ${pct(v)} % de frappes vers le même côté`], alt: [-1, () => 'Joue parfois deux fois de suite du même côté'], centre: [-1, v => `Moins de ${pct(v)} % de frappes au centre`],
+  tot: [-1, v => `Moins de ${pct(v)} % de frappes trop tôt`], amortie: [-1, v => `Moins de ${pct(v)} % d’amorties`], tard: [-1, v => `Moins de ${pct(v)} % de frappes trop tard`], parf: [1, v => `Au moins ${pct(v)} % de frappes parfaites`], bloc: [-1, v => `Moins de ${pct(v)} % de blocs`],
   long: [-1, v => v ? `Au plus ${v} ${v > 1 ? 'balles longues' : 'balle longue'}` : 'Aucune balle longue'], net: [-1, v => v ? `Au plus ${v} ${v > 1 ? 'filets' : 'filet'}` : 'Aucun filet'] };
 export const butTxt = b => BUT[b.k][1](b.v);
-export function butTenu(b, M) { if (!b || !BUT[b.k] || M.gestes < 8) return null; const v = M[b.k], ok = BUT[b.k][0] < 0 ? v <= b.v + 1e-6 : v >= b.v - .005; return { ok, vu: b.k === 'long' || b.k === 'net' ? String(v) : b.k === 'alt' ? '' : pct(v) + ' %' }; }
+export function butTenu(b, M) { if (!b || !BUT[b.k] || M.gestes < 8) return null; const v = M[b.k], ok = BUT[b.k][0] < 0 ? v <= b.v + 1e-6 : v >= b.v - .005; return { ok, vu: b.k === 'long' || b.k === 'net' ? String(v) : b.k === 'alt' ? '' : pct(v) + '\u00a0%' }; }
 const cran = v => Math.round(v * 20) / 20; // objectifs ronds : 5 % en 5 %
 export function revue(J, tally, nom) {
   const M = mesures(J), pts = J.points, G = {}, P = {}, plus = (o, k) => o[k] = (o[k] || 0) + 1;

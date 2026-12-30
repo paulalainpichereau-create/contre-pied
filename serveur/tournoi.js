@@ -2,7 +2,7 @@
 export const H = 3600000, DELAI = 48 * H, RALLONGE = 24 * H, TAILLES = [4, 8, 16, 32, 64], ESSAI = 4, GARDE = 30 * 24 * H;
 const non = erreur => ({ erreur }), taille = n => { let t = 2; while (t < n) t *= 2; return t; };
 export const cree = ({ max = 8 } = {}, chef, t) => ({ v: 1, etape: 'inscriptions', max: TAILLES.includes(max) ? max : 8, paye: false, chef, cree: t, joueurs: [], tours: [], gagnant: null, fini: null });
-export const nomTour = (T, i) => { const r = T.tours.length - i; return r === 1 ? 'Finale' : r === 2 ? 'Demi-finales' : r === 3 ? 'Quarts' : r === 4 ? 'Huitièmes' : r + 'e tour avant la fin'; };
+export const nomTour = (T, i) => { const r = T.tours.length - i; return r === 1 ? 'Finale' : r === 2 ? 'Demi-finales' : r === 3 ? 'Quarts' : r === 4 ? 'Huitièmes' : r === 5 ? 'Seizièmes' : 'Trente-deuxièmes'; };
 export const reglesDe = (T, m) => ({ sets: T.tours.length - m.tour <= 2 && T.tours.length > 1 ? 2 : 1, plafond: 15 }); // un set, puis deux sets gagnants à partir des demi-finales
 const joueur = (T, id) => T.joueurs.find(j => j.id === id), trouve = (T, n) => T.tours.flat().find(m => m.n === n), autre = (m, id) => m.a === id ? m.b : m.a;
 export const matchDe = (T, id) => T.tours.flat().find(m => m.etat === 'ouvert' && (m.a === id || m.b === id)) || null;
