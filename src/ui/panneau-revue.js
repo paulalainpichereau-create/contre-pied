@@ -4,11 +4,12 @@ import { $, sv, save, track } from './sauvegarde.js';
 import { E } from './etat.js';
 import { G } from './partie.js';
 import { txt } from './messages.js';
+import { recale, section } from './frappes.js';
 // --- revue de match : panneau posé sur l'écran de fin (l'écran reste « end », la revanche à deux continue de vivre dessous)
-let rev = null, revT = 0;
+let rev = null, revT = 0, recal = 0;
 export function revPrete(nom, compet) { // en ligue et en tournoi, pas d'objectif jugé
   // au coup de sifflet : bilan de l'objectif précédent, puis le suivant
-  rev = revue(E.J, E.tally, nom); const b = compet ? null : sv.but, t = b && butTenu(b, rev.M); rev.avant = t && { ...t, txt: butTxt(b) }; const o = $('#obj'); o.hidden = !t; if (t) { txt(o, (t.ok ? 'Objectif tenu : ' : 'Objectif manqué : ') + rev.avant.txt.toLowerCase() + (t.vu ? ` (${t.vu})` : '')); o.classList.toggle('ok', t.ok); track('objectif', { but: b.k, ok: t.ok }); } sv.but = rev.but; save();
+  recal = recale(); rev = revue(E.J, E.tally, nom); const b = compet ? null : sv.but, t = b && butTenu(b, rev.M); rev.avant = t && { ...t, txt: butTxt(b) }; const o = $('#obj'); o.hidden = !t; if (t) { txt(o, (t.ok ? 'Objectif tenu : ' : 'Objectif manqué : ') + rev.avant.txt.toLowerCase() + (t.vu ? ` (${t.vu})` : '')); o.classList.toggle('ok', t.ok); track('objectif', { but: b.k, ok: t.ok }); } sv.but = rev.but; save();
 }
 export function revFerme(rejoue) { if ($('#rev').hidden) return; $('#rev').hidden = true; track('revue', { s: Math.round((performance.now() - revT) / 1000), rejoue: !!rejoue }); }
 export function revOuvre() {
@@ -20,5 +21,5 @@ export function revOuvre() {
   const T = [['Trop tôt', M.tot, 'a'], ['Bonnes', M.bon, 'b'], ['Parfaites', M.parf, 'c'], ['Trop tard', M.tard, 'd']]; set('.rm', '<i>' + T.map(t => t[1] > 0 ? `<u class="${t[2]}" style="flex-grow:${t[1]}"></u>` : '').join('') + '</i>' + T.map(t => `<span><b class="${t[2]}">${P(t[1])}</b>${t[0]}</span>`).join(''));
   const col = (h, a) => `<div><h3>${h}</h3>${a.length ? a.slice(0, 4).map(x => `<p><b>${x[1]}</b>${x[0]}</p>`).join('') : '<p>Aucun</p>'}</div>`; set('.rp', col('Points gagnés', rev.gagnes) + col('Points perdus', rev.perdus));
   { const f = rev.fil, m = Math.max(3, ...f.map(Math.abs)), px = i => (4 + i / Math.max(1, f.length - 1) * 292).toFixed(1), py = v => (36 - v / m * 30).toFixed(1), z = f[f.length - 1]; set('.rl', `<svg viewBox="0 0 300 72" role="img" aria-label="Écart au score, point après point"><path d="M4 36H296" stroke="#8b919c" stroke-dasharray="3 4"/><path d="M${f.map((v, i) => px(i) + ' ' + py(v)).join('L')}" fill="none" stroke="#ffffff" stroke-width="2.6" stroke-linejoin="round"/><circle cx="${px(f.length - 1)}" cy="${py(z)}" r="5" fill="${z > 0 ? '#8fd070' : '#ff8f78'}"/></svg>`); }
-  txt($('#rev .ro b'), butTxt(rev.but)); txt($('#r1'), G.mode === 'duel' || E.tm ? $('#e1').textContent : 'Nouveau match'); $('#r1').disabled = $('#e1').disabled; $('#rev').hidden = false; $('#rev .rb').scrollTop = 0;
+  txt($('#rev .ro b'), butTxt(rev.but)); txt($('#r1'), G.mode === 'duel' || E.tm ? $('#e1').textContent : 'Nouveau match'); $('#r1').disabled = $('#e1').disabled; section(recal); $('#rev').hidden = false; $('#rev .rb').scrollTop = 0;
 }

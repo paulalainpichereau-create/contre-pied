@@ -15,7 +15,7 @@ export class Duel extends Game {
   nextPoint() { super.nextPoint(); if (this.mode === 'duel') { this.oppGoal = null; this.tail = null; if (this.state === 'oppserve') this.tServe = Infinity; } }
   msg(o) { this.send({ n: ++this.out, pt: this.pt, sc: [...this.score], ...o }); }
   // temps réel (ms) entre la frappe et l'instant idéal de l'autre, identique sur les deux téléphones
-  heat() { return clamp((this.rally - 2) / 8, 0, 1.7); } // l'échange s'emballe : balles plus rapides, moins de temps
+  heat() { return clamp((this.rally - 2) / 3.5, 0, 2.4); } // l'échange s'emballe : balles plus rapides, moins de temps
   pace(path, w, hard) { const gs = this.cfg.gs * (1 + Math.min(.16, this.rally * .012)) * (1 + .3 * this.heat()), q = path.at(w.tc), off = Math.abs(project(q.x, 1, CFG.zc, 2.16).x - .5), real = w.tc / gs, need = Math.max((CFG.tMin + CFG.tSide * off) * (hard ? .58 - .08 * this.heat() : .84 - .26 * this.heat()), ((hard ? CFG.tVif : CFG.tHumain) + CFG.tCourse * off) * (1 - .22 * this.heat())); return { real, k: Math.min(1, real / need) }; }
   planOpp(w, pw, sp) { if (this.mode !== 'duel') return super.planOpp(w, pw, sp, null);
     const P = this.path.P, D = CFG.DT, b = this.launched, sm = !this.isServe && this.last && this.last.smash; this.plan = null; this.oppGoal = null; this.wrong = !!w && Math.abs(w.p.x + this.remote.x * 1) > .75;
