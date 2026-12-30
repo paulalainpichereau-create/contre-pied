@@ -2,11 +2,11 @@
 export const DEPART = 1000, PLACEMENT = 10;
 export const attendu = (a, b) => 1 / (1 + 10 ** ((b - a) / 400));
 export function nouvelleCote(j, adv, resultat) { // resultat : 1 gagné, 0 perdu ; les dix premiers matchs pèsent lourd, pour trouver vite ton niveau ; ensuite un match contre un bot compte moitié moins
-  const K = (j.joues < PLACEMENT ? 60 : adv.robot ? 16 : 32); return Math.max(100, Math.round(j.cote + K * (resultat - attendu(j.cote, adv.cote)))); }
+  const K = (j.joues < 3 && !resultat ? 30 : j.joues < PLACEMENT ? 60 : adv.robot ? 16 : 32); return Math.max(100, Math.round(j.cote + K * (resultat - attendu(j.cote, adv.cote)))); }
 // Soixante bots fixes : prénom, style et niveau ne changent jamais, et leurs matchs ne modifient pas leur cote. Du débutant (400) au très fort (1462)
 const NOMS = 'Zélie Otis Nahla Rémi Inès Bao Colette Sven Aya Gaspard Lina Tomas Maëlle Idris Olga Félix Yuna Marco Safia Loris Ingrid Kofi Judith Pablo Mei Anton Nora Elio Tess Hugo Amina Joris Vera Sami Clio Diego Hana Basile Wanda Ravi Elsa Niko Flora Omar Greta Lucien Priya Axel Rosa Emil Saskia Tariq Alba Yannis Dora Magnus Leïla Oscar Freya Viggo'.split(' '), GENRES = ['regulier', 'effets', 'defense', 'puissant', 'complet', 'coupe'];
 const ROBOTS = NOMS.map((nom, i) => { const r = i * 23 % 60, cote = 400 + r * 18, style = cote > 1000 ? ['puissant', 'coupe', 'regulier', 'complet', 'defense'][r % 5] : GENRES[r % 6]; return { id: 'bot-' + i, nom, style, robot: true, cote, joues: null }; });
-export const vise = j => j.cote - ((j.joues | 0) < 3 ? Math.max(0, 150 - 75 * (j.gagnes | 0)) : 0); // les trois premiers matchs se jouent contre un peu plus faible, tant que l'on n'a pas gagné
+export const vise = j => j.cote - ((j.joues | 0) < 3 ? Math.max(0, 260 - 130 * (j.gagnes | 0)) : 0); // les trois premiers matchs se jouent contre un peu plus faible, tant que l'on n'a pas gagné
 export function robots(humains, cible = 60) { return ROBOTS.slice(0, Math.max(0, Math.min(60, cible - humains))); } // ils s'effacent un par un, à tous les niveaux, quand de vrais joueurs arrivent
 export function tableau(joueurs, cible) { const L = [...joueurs, ...robots(joueurs.length, cible)].sort((a, b) => b.cote - a.cote || String(a.nom).localeCompare(b.nom)); return L.map((j, i) => ({ rang: i + 1, ...j })); }
 export const ecartMax = s => 75 + s * 15, ATTENTE = 20, REGLES = { sets: 2, plafond: 15 }; // un match classé : deux sets gagnants
