@@ -3,7 +3,7 @@ import { TB } from '../physics/constants.js';
 import { $ } from '../ui/sauvegarde.js';
 // ===== RENDU : scène =====
 export const app = $('#app'), V3 = THREE.Vector3, v3 = (x, y, z) => new V3(x, y, z);
-export const R = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); app.prepend(R.domElement);
+export const R = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); app.before(R.domElement); R.domElement.id = 'vue';
 R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.12; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap;
 export const S = new THREE.Scene(); S.background = new THREE.Color('#16181d'); S.fog = new THREE.Fog('#16181d', 10, 24);
 export const cam = new THREE.PerspectiveCamera(60, .5, .05, 40);
@@ -43,13 +43,16 @@ function panneaux() { bMat.forEach(([m, t]) => { m.map.dispose(); m.map = adT(t)
 // habillage d'un tournoi : table, panneaux et logo au fond, de part et d'autre de l'axe où passe la balle
 let tenue = '', roule = [], pas = 0;
 const tamise = i => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d'); x.drawImage(i, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(10,12,16,.5)'; x.fillRect(0, 0, c.width, c.height); return c; }; // la balle blanche passe devant : le logo du fond reste plus sombre qu'elle
+// ce qui n'existe que sur un écran large
+const bords = new THREE.Group(); bords.visible = false; S.add(bords); export const salleLarge = v => { bords.visible = v; };
 // gradins vides dans l'ombre
 const gradA = mat('#22262d', 1), gradB = mat('#1b1e24', 1), nez = mat('#4a505b', .6), veil = new THREE.MeshBasicMaterial({ color: '#6b4a2a' });
-for (let r = 0; r < 7; r++) { const y = .72 + r * .42, z = -6 - r * .7; mesh(new THREE.BoxGeometry(16, .42, .7), r % 2 ? gradB : gradA, 0, y - .2, z, S, false); mesh(new THREE.BoxGeometry(16, .018, .02), nez, 0, y + .015, z + .35, S, false); for (const sd of [-1, 1]) mesh(new THREE.BoxGeometry(.09, .03, .3), veil, sd * 2.3, y + .03, z + .1, S, false); }
+for (let r = 0; r < 7; r++) { const y = .72 + r * .42, z = -6 - r * .7; mesh(new THREE.BoxGeometry(16, .42, .7), r % 2 ? gradB : gradA, 0, y - .2, z, S, false); mesh(new THREE.BoxGeometry(16, .018, .02), nez, 0, y + .015, z + .35, S, false); for (const sd of [-1, 1]) { mesh(new THREE.BoxGeometry(.09, .03, .3), veil, sd * 2.3, y + .03, z + .1, S, false); mesh(new THREE.BoxGeometry(12, .42, .7), r % 2 ? gradB : gradA, sd * 14, y - .2, z, bords, false); mesh(new THREE.BoxGeometry(12, .018, .02), nez, sd * 14, y + .015, z + .35, bords, false); mesh(new THREE.BoxGeometry(.09, .03, .3), veil, sd * 7.3, y + .03, z + .1, bords, false); } }
 // faisceaux
 const beamM = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: 2, blending: THREE.AdditiveBlending, uniforms: { a: { value: .2 } }, vertexShader: 'varying float h;varying vec3 n;varying vec3 e;void main(){h=uv.y;vec4 p=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;e=-p.xyz;gl_Position=projectionMatrix*p;}', fragmentShader: 'uniform float a;varying float h;varying vec3 n;varying vec3 e;void main(){float f=pow(abs(dot(normalize(n),normalize(e))),2.);gl_FragColor=vec4(1.,.88,.7,1.)*a*f*h*h;}' });
 { const tm = mat('#2a2522', .6, { metalness: .5 }), lm = new THREE.MeshBasicMaterial({ color: '#fff3dc', fog: false, toneMapped: false }); for (const y of [4.02, 4.3]) mesh(new THREE.CylinderGeometry(.03, .03, 9, 8), tm, 0, y, -6.2, S, false).rotation.z = Math.PI / 2; for (let i = 0; i < 22; i++) { const m = mesh(new THREE.CylinderGeometry(.014, .014, .36, 6), tm, -4.4 + i * .42, 4.16, -6.2, S, false); m.rotation.z = i % 2 ? .75 : -.75; }
-  [[-1.95, .28], [-1.12, .16], [1.12, -.16], [1.95, -.28]].forEach(([x, rz]) => { const g = new THREE.Group(); g.position.set(x, 3.86, -6.1); g.rotation.set(.16, 0, -rz); S.add(g); mesh(new THREE.CylinderGeometry(.1, .15, .26, 16), tm, 0, .06, 0, g, false); mesh(new THREE.SphereGeometry(.12, 16, 10), lm, 0, -.05, .02, g, false); const c = mesh(new THREE.ConeGeometry(1.0, 4.6, 28, 1, true), beamM, 0, -2.35, 0, g, false); c.renderOrder = 2; }); }
+  for (const y of [4.02, 4.3]) mesh(new THREE.CylinderGeometry(.03, .03, 32, 8), tm, 0, y, -6.21, bords, false).rotation.z = Math.PI / 2; for (let i = 0; i < 56; i++) { const m = mesh(new THREE.CylinderGeometry(.014, .014, .36, 6), tm, (i < 28 ? -1 : 1) * (4.82 + (i % 28) * .42), 4.16, -6.21, bords, false); m.rotation.z = i % 2 ? .75 : -.75; }
+  [[-1.95, .28], [-1.12, .16], [1.12, -.16], [1.95, -.28], [-6.6, .3, 1], [-4.6, .24, 1], [4.6, -.24, 1], [6.6, -.3, 1]].forEach(([x, rz, large]) => { const g = new THREE.Group(); g.position.set(x, 3.86, -6.1); g.rotation.set(.16, 0, -rz); (large ? bords : S).add(g); mesh(new THREE.CylinderGeometry(.1, .15, .26, 16), tm, 0, .06, 0, g, false); mesh(new THREE.SphereGeometry(.12, 16, 10), lm, 0, -.05, .02, g, false); const c = mesh(new THREE.ConeGeometry(1.0, 4.6, 28, 1, true), beamM, 0, -2.35, 0, g, false); c.renderOrder = 2; }); }
 // ===== habillage d'un tournoi : ambiance, table, panneaux, logo au sol. Les fonds restent toujours sombres : la balle passe devant =====
 const SALLES = { gymnase: { ciel: '#16181d', a: '#22262d', b: '#1b1e24', nez: '#4a505b', veil: '#6b4a2a', spot: 78, hemi: .75, rais: .2, froid: '#8fc3e6', lignes: true },
   arene: { ciel: '#07080b', a: '#0d0f14', b: '#090a0e', nez: null, veil: null, spot: 92, hemi: .5, rais: .42, froid: null, lignes: false },

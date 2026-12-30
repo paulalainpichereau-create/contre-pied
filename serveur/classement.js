@@ -7,7 +7,7 @@ const NOMS = ['Milo', 'Ada', 'Téo', 'Suri', 'Viktor', 'Iris'], BASE = [700, 850
 export function robots(humains, cible = 60) { // les bots complètent le tableau et s'effacent un par un quand de vrais joueurs arrivent. Leur cote est fixe
   const n = Math.max(0, cible - humains), L = []; for (let i = 0; i < n; i++) { const m = i % 6, r = Math.floor(i / 6); L.push({ id: 'bot-' + i, nom: NOMS[m] + (r ? ' ' + (r + 1) : ''), modele: m, robot: true, cote: BASE[m] + r * 35 - 40, joues: null }); } return L; }
 export function tableau(joueurs, cible) { const L = [...joueurs, ...robots(joueurs.length, cible)].sort((a, b) => b.cote - a.cote || String(a.nom).localeCompare(b.nom)); return L.map((j, i) => ({ rang: i + 1, ...j })); }
-export const ecartMax = s => 75 + s * 15, ATTENTE = 20;
+export const ecartMax = s => 75 + s * 15, ATTENTE = 20, REGLES = { sets: 2, plafond: 15 }; // un match classé : deux sets gagnants
 export function adversaire(j, joueurs, attenteS = 0, cible, hasard = () => 0) { // écart de cote accepté : 75 au départ, s'élargit avec l'attente ; au bout de 20 s, on propose un bot, annoncé comme tel
   const large = ecartMax(attenteS), vrais = joueurs.filter(a => a.id !== j.id && Math.abs(a.cote - j.cote) <= large).sort((a, b) => Math.abs(a.cote - j.cote) - Math.abs(b.cote - j.cote)); if (vrais[0]) return vrais[0]; if (attenteS < ATTENTE) return null;
   return robots(0, cible).sort((a, b) => Math.abs(a.cote - j.cote) - Math.abs(b.cote - j.cote))[Math.floor(hasard() * 5)]; }

@@ -5,9 +5,9 @@ import { TUTO } from './ai/entrainement.js';
 import { $, sv } from './ui/sauvegarde.js';
 import { E } from './ui/etat.js';
 import { crowdG } from './ui/audio.js';
-import { app, v3, R, S, cam, spot, key, net } from './render/scene.js';
+import { app, v3, R, S, cam, spot, key, net, salleLarge } from './render/scene.js';
 import { ball, blob, TN, tG, tP, tC, trail, spinCol, me, myR, hero, ringA, ringB, zone, PN, pG, pP, pV } from './render/effets.js';
-import { foule, vitFoule } from './render/foule.js';
+import { foule, vitFoule, fouleLarge } from './render/foule.js';
 import { G } from './ui/partie.js';
 import { txt, hint } from './ui/messages.js';
 import { servUI } from './ui/service.js';
@@ -24,7 +24,9 @@ import './ui/evenements.js';
 // ===== BOUCLE DE RENDU =====
 let W = 0, Hh = 0, qual = 2, slowN = 0, fpsA = 16;
 function applyQ() { R.setPixelRatio(Math.min(devicePixelRatio || 1, qual === 2 ? 2 : qual === 1 ? 1.4 : 1)); R.shadowMap.enabled = spot.castShadow = qual > 0; S.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.needsUpdate = true); }); W = 0; }
-function resize() { const w = app.clientWidth, h = app.clientHeight; if (w === W && h === Hh || !w) return; W = w; Hh = h; R.setSize(w, h, false); cam.aspect = w / h; cam.fov = 2 * Math.atan(CAM.K * h / w) * 180 / Math.PI; cam.updateProjectionMatrix(); G.aspect = h / w; }
+let Lg = 0;
+// la colonne de jeu (w) garde partout les mêmes proportions : sur un écran large, on ne fait qu'ouvrir la vue sur les côtés de la salle
+function resize() { const w = app.clientWidth, h = app.clientHeight, l = Math.max(w, innerWidth); if (w === W && h === Hh && l === Lg || !w) return; W = w; Hh = h; Lg = l; R.setSize(l, h, false); const large = l > w * 1.05; document.body.classList.toggle('large', large); salleLarge(large); fouleLarge(large); cam.aspect = l / h; cam.fov = 2 * Math.atan(CAM.K * h / w) * 180 / Math.PI; cam.updateProjectionMatrix(); G.aspect = h / w; }
 const hold = (sx, sy, z, ym) => { const u = unproject(sx, sy, z, G.aspect); let t = 1; if (u.y < ym || u.y > CAM.y + 3) { const rz = unproject(sx, sy, CAM.z - 1, G.aspect), dy = CAM.y - rz.y; t = dy > 0 ? (CAM.y - ym) / dy : 1; u.x = CAM.x + (rz.x - CAM.x) * t; u.y = ym; u.z = CAM.z - t; t = t / (CAM.z - z); } u.k = t; return u; }; // jamais sous le sol
 const A = v3(), B = v3(), rz = { z: 1.6 }, tmp = {}, ptv = v3(), wsm = { x: 0, y: 1, z: 1.7, vx: 0, vy: 0 };
 function frame(now) {
