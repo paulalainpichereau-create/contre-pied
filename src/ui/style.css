@@ -191,6 +191,6 @@ html[data-forme] .cta:not(:disabled),html[data-forme] #sv button[aria-pressed=tr
 #rev .rs .dse{justify-content:flex-start;margin-top:6px}
 @media (max-height:700px){#hud.tu #hint{bottom:auto;top:calc(env(safe-area-inset-top) + 124px)}#hud.tu #msg{top:36%}}
 .arb h3{position:sticky;top:-12px;z-index:1;background:var(--nuit);padding:6px 0}.arb .tma .sec{font-size:17px}
-.trx.pro{align-self:flex-end;margin:-46px 0 0;position:relative;z-index:1}#tn.pj :is(#tt,.ast,.tma .trx,#t0){display:none}#tn.pj .pro{margin-top:-6px;opacity:.6}#tn.pj header{justify-content:center}#tn.pj h2{font-size:56px}#tn.pj .arb h3{font-size:24px}
+#tpj{display:none}#tn.gt #tpj{display:block;width:auto;margin:0;padding:0 14px;background:#16181d;border-radius:6px;flex:none}#tlo{margin-left:auto;max-height:44px;max-width:22%;object-fit:contain}#tpj:nth-last-child(1){margin-left:0}#tn header:has(#tlo[hidden]) #tpj{margin-left:auto}#tn.pj :is(#tt,.ast,.tma .trx,#t0){display:none}#tn.pj .arb .tma .li{font-size:calc(var(--f)*1.12)}#tn.pj .tma :is(small,.dv){font-size:calc(var(--f)*.7)}#tn.pj #tpj{opacity:.55}#tn.pj #tlo{max-height:64px}#tn.pj h2{font-size:56px}#tn.pj .arb h3{font-size:24px}
 .nd{position:absolute;left:0;top:0;padding:1px 8px 2px;border-radius:4px;font-style:normal;font-size:17px;line-height:1.2;color:#fff;text-shadow:0 1px 3px #000;box-shadow:0 0 0 1px #0006;white-space:nowrap}
 .med li::before{box-sizing:border-box}

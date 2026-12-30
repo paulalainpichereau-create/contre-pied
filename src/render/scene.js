@@ -39,10 +39,11 @@ const bMat = [], LOGO = '\u0001', PANN = [[''], ['Sidespin', 'Hall 7'], ['Hall 7
 function boards(tx, x, z, ry, w) { const m = mat('#fff', .8, { map: adT(tx) }); bMat.push([m, tx]); const b = mesh(new THREE.BoxGeometry(w, .72, .05), [mat('#16181d'), mat('#16181d'), mat('#ffd23f'), mat('#16181d'), m, m], x, .36, z, S, false); b.rotation.y = ry; }
 boards(PANN[0], 0, -5.1, 0, 8.6); boards(PANN[1], -4.1, -.6, Math.PI / 2, 9); boards(PANN[2], 4.1, -.6, -Math.PI / 2, 9);
 if (document.fonts) document.fonts.load('900 40px BS').then(panneaux).catch(() => { });
-function panneaux() { bMat.forEach(([m, t]) => { m.map.dispose(); m.map = adT(t); }); }
+function eclaire(m, t) { m.map.dispose(); m.map = adT(t); const l = t.includes(LOGO) && !!cotes[0]; m.emissive.set(l ? '#ffffff' : '#000000'); m.emissiveMap = m.map; m.emissiveIntensity = .5; m.needsUpdate = true; } // un panneau qui porte un logo est éclairé
+function panneaux() { bMat.forEach(([m, t]) => eclaire(m, t)); }
 // habillage d'un tournoi : table, panneaux et logo au fond, de part et d'autre de l'axe où passe la balle
 let tenue = '', roule = [], pas = 0;
-const tamise = i => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d'); x.drawImage(i, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(10,12,16,.3)'; x.fillRect(0, 0, c.width, c.height); return c; }; // la balle blanche passe devant : le logo du fond reste plus sombre qu'elle
+const tamise = i => { const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const x = c.getContext('2d'); x.drawImage(i, 0, 0); x.globalCompositeOperation = 'source-atop'; x.fillStyle = 'rgba(10,12,16,.12)'; x.fillRect(0, 0, c.width, c.height); return c; }; // la balle blanche passe devant : le logo du fond reste plus sombre qu'elle
 // ce qui n'existe que sur un écran large
 const bords = new THREE.Group(); bords.visible = false; S.add(bords); export const salleLarge = v => { bords.visible = v; };
 // gradins vides dans l'ombre
@@ -65,4 +66,4 @@ export function habilleSalle(h) { const cle = h ? [h.nom, h.table, h.accent, h.s
   mur = h ? h.table : '#1f6f86'; police = h && h.fam || 'BS'; const g = h && h.img ? tamise(h.img) : null, P = h ? h.imgs.map(tamise) : []; roule = g ? [g, ...P] : P; pas = 0; cotes = [roule[0] || null, roule[1] || roule[0] || null]; pas = roule.length > 1 ? 1 : 0;
   const top = tt.material[2]; top.map.dispose(); top.map = plateau(h ? h.table3d : '#12495c'); const T = h ? [['', LOGO, '', LOGO, ''], ...(h.img ? [[LOGO, '', LOGO], [LOGO, '', LOGO]] : [['', '', h.nom], [h.nom, '', '']])] : PANN; bMat.forEach((b, i) => { b[1] = T[i]; }); panneaux(); if (h && document.fonts && police !== 'BS') document.fonts.load(`900 40px ${police}`).then(panneaux).catch(() => { });
   solM.visible = !!(g && h.logoSol); if (solM.visible) { if (solT.map) solT.map.dispose(); solT.map = new THREE.CanvasTexture(g); solT.map.colorSpace = THREE.SRGBColorSpace; solT.map.anisotropy = 8; solT.needsUpdate = true; const f = Math.min(1.25 / g.width, .5 / g.height), k = Math.min(1.25 / g.width, .62 / g.height); solM.scale.set(g.width * f, g.height * f, 1); for (const m of solC) { m.scale.set(g.width * k, g.height * k, 1); m.visible = true; } placeLogos(...logoPose); } else for (const m of solC) m.visible = false; }
-export function panneauSuivant() { if (roule.length < 3) return; pas = pas % (roule.length - 1) + 1; cotes[1] = roule[pas]; const [m, t] = bMat[0]; m.map.dispose(); m.map = adT(t); } // entre deux points, le panneau de droite passe au partenaire suivant
+export function panneauSuivant() { if (roule.length < 3) return; pas = pas % (roule.length - 1) + 1; cotes[1] = roule[pas]; eclaire(...bMat[0]); } // entre deux points, le panneau de droite passe au partenaire suivant

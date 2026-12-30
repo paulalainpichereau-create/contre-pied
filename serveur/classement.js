@@ -6,12 +6,13 @@ export function nouvelleCote(j, adv, resultat) { // resultat : 1 gagné, 0 perdu
 // Soixante bots fixes : prénom, style et niveau ne changent jamais, et leurs matchs ne modifient pas leur cote. Du débutant (500) au très fort (1620)
 const NOMS = 'Zélie Otis Nahla Rémi Inès Bao Colette Sven Aya Gaspard Lina Tomas Maëlle Idris Olga Félix Yuna Marco Safia Loris Ingrid Kofi Judith Pablo Mei Anton Nora Elio Tess Hugo Amina Joris Vera Sami Clio Diego Hana Basile Wanda Ravi Elsa Niko Flora Omar Greta Lucien Priya Axel Rosa Emil Saskia Tariq Alba Yannis Dora Magnus Leïla Oscar Freya Viggo'.split(' '), GENRES = ['regulier', 'effets', 'defense', 'puissant', 'complet', 'coupe'];
 const ROBOTS = NOMS.map((nom, i) => { const r = i * 23 % 60, cote = 400 + r * 14, style = cote > 1060 ? ['regulier', 'coupe', 'defense'][r % 3] : GENRES[r % 6]; return { id: 'bot-' + i, nom, style, robot: true, cote, joues: null }; });
+export const vise = j => j.cote - ([260, 160, 80][j.joues | 0] || 0); // les trois premiers matchs se jouent contre plus faible, le temps de trouver son niveau
 export function robots(humains, cible = 60) { return ROBOTS.slice(0, Math.max(0, Math.min(60, cible - humains))); } // ils s'effacent un par un, à tous les niveaux, quand de vrais joueurs arrivent
 export function tableau(joueurs, cible) { const L = [...joueurs, ...robots(joueurs.length, cible)].sort((a, b) => b.cote - a.cote || String(a.nom).localeCompare(b.nom)); return L.map((j, i) => ({ rang: i + 1, ...j })); }
 export const ecartMax = s => 75 + s * 15, ATTENTE = 20, REGLES = { sets: 2, plafond: 15 }; // un match classé : deux sets gagnants
 export function adversaire(j, joueurs, attenteS = 0, cible, hasard = () => 0) { // écart de cote accepté : 75 au départ, s'élargit avec l'attente ; au bout de 20 s, on propose un bot, annoncé comme tel
   const large = ecartMax(attenteS), vrais = joueurs.filter(a => a.id !== j.id && Math.abs(a.cote - j.cote) <= large).sort((a, b) => Math.abs(a.cote - j.cote) - Math.abs(b.cote - j.cote)); if (vrais[0]) return vrais[0]; if (attenteS < ATTENTE) return null;
-  return robots(0, cible).sort((a, b) => Math.abs(a.cote - j.cote) - Math.abs(b.cote - j.cote))[Math.floor(hasard() * 4)]; }
+  return robots(0, cible).sort((a, b) => Math.abs(a.cote - vise(j)) - Math.abs(b.cote - vise(j)))[Math.floor(hasard() * 4)]; }
 export const nomPropre = v => typeof v === 'string' ? v.replace(/[^\p{L}\p{N} .'-]/gu, '').trim().slice(0, 14) : '';
 export function habillage(h) { // ligue privée : ce que l'organisateur peut changer, et rien d'autre
   if (!h || typeof h !== 'object') return { erreur: 'habillage absent' }; const coul = (v, d) => typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v.toLowerCase() : d, nom = typeof h.nom === 'string' ? h.nom.replace(/[<>]/g, '').trim().slice(0, 40) : ''; if (!nom) return { erreur: 'nom absent' };

@@ -3,7 +3,7 @@ import { appelle, identite, DEMO } from '../net/tournoi-api.js';
 import { salle, versSalle } from '../net/salle.js';
 import { table } from '../net/table.js';
 import { STYLES } from '../ai/automate.js';
-import { nouvelleCote, tableau, adversaire, nomPropre, robots, DEPART, ATTENTE, REGLES } from '../../serveur/classement.js';
+import { vise, nouvelleCote, tableau, adversaire, nomPropre, robots, DEPART, ATTENTE, REGLES } from '../../serveur/classement.js';
 import { $, sv, save } from './sauvegarde.js';
 import { E } from './etat.js';
 import { audio, SFX, buzz } from './audio.js';
@@ -32,7 +32,7 @@ function dessine() { const f = F, c = el('input', { id: 'lnom', maxLength: 14, a
 function attente(s, e) { cadre('Ligue', [el('div', { className: 'tga' }, P('Recherche'), el('b', {}, String(F.cote))), P(`Joueurs entre ${F.cote - e} et ${F.cote + e}, depuis ${s} s`, 'tce'), P(`Personne après ${ATTENTE} secondes ? Tu joues contre un bot de ton niveau, annoncé comme tel.${F.joues >= 10 ? ' Il compte moitié moins.' : ''}`, 'tpe')], [b('cta blanc', 'Annuler', () => { clearInterval(tic); essai++; F.cherche = false; if (!DEMO) appelle('/ligue/annuler', moi()); ouvre(); })]); }
 function cherche() { show('tn'); E.retour = quitte; clearInterval(tic); F.cherche = true; const n = ++essai; attente(0, 75); let occupe = false;
   const un = async () => { if (occupe || E.scr !== 'tn' || n !== essai || document.hidden) return; occupe = true; const r = await appelle('/ligue/chercher', moi()); occupe = false; if (n !== essai) return; if (r.erreur) { clearInterval(tic); F.cherche = false; note = r.erreur; return dessine(); } if (r.salle) { clearInterval(tic); return trouve(r); } attente(r.attente, r.ecart); };
-  if (DEMO) { const l = lg(), der = l.derniers[0], L = robots(0).filter(x => !der || x.nom !== der.contre).sort((a, b) => Math.abs(a.cote - l.cote) - Math.abs(b.cote - l.cote)); setTimeout(() => n === essai && trouve({ contre: L[Math.random() * 4 | 0] }), 900); return; }
+  if (DEMO) { const l = lg(), der = l.derniers[0], L = robots(0).filter(x => !der || x.nom !== der.contre).sort((a, b) => Math.abs(a.cote - vise(l)) - Math.abs(b.cote - vise(l))); setTimeout(() => n === essai && trouve({ contre: L[Math.random() * 4 | 0] }), 900); return; }
   un(); tic = setInterval(un, 2000); }
 function trouve(r) { F.cherche = false; const n = ++essai, c = r.contre; SFX.armed(); buzz([20, 50, 20]); cadre('Ligue', [el('div', { className: 'tga' }, P(c.robot ? 'Bot' : 'Adversaire'), el('b', {}, c.nom), P(`Cote ${c.cote}${c.style && STYLES[c.style] ? ', ' + STYLES[c.style].mot : ''}`)), c.style && STYLES[c.style] && P(STYLES[c.style].conseil, 'tce'), P(gain(c), 'tce')]); setTimeout(() => n === essai && E.scr === 'tn' && joue(r), 2600); }
 function gain(c) { const j = { cote: F.cote, joues: F.joues }; return `Victoire ${signe(nouvelleCote(j, c, 1) - F.cote)}, défaite ${signe(nouvelleCote(j, c, 0) - F.cote)}`; }
