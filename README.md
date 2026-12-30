@@ -19,7 +19,7 @@ npm run build    # produit dist/, prêt pour /contre-pied/
 
 `?debug=determinism` à la fin de l'adresse rejoue un échange et affiche l'écart entre deux exécutions (il doit valoir 0).
 
-**Publication :** `.github/workflows/pages.yml` teste, construit et publie à chaque envoi sur `main`. À faire une seule fois : Settings, Pages, Source, « GitHub Actions ».
+**Publication :** le code vit sur la branche `code`. La branche `main` ne contient que le jeu construit (`npm run build`, contenu de `dist/`), servi tel quel par GitHub Pages. Le serveur (`serveur/`) est un Worker Cloudflare : `node outils/serveur.mjs dossier` prépare ses modules.
 
 ## Organisation
 

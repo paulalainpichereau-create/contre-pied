@@ -1,0 +1,5 @@
+// Prépare le serveur pour l'envoi sur Cloudflare : un module par fichier, allégé, avec son empreinte. node outils/serveur.mjs dossier
+import { createRequire } from 'module'; import fs from 'fs'; import { createHash } from 'crypto'; import path from 'path';
+const { transform, build } = createRequire(process.env.ESBUILD || import.meta.url)('esbuild'), D = process.argv[2], m = await build({ entryPoints: ['serveur/worker.js'], bundle: true, write: false, metafile: true, format: 'esm', external: ['cloudflare:workers'] }), L = Object.keys(m.metafile.inputs); const R = {};
+for (const f of L) { const { code } = await transform(fs.readFileSync(f, 'utf8'), { minify: true, format: 'esm', charset: 'utf8', target: 'es2022', supported: { 'template-literal': false } }), c = code.trim(); if (/`|\$\{/.test(c)) throw Error('accent grave dans ' + f); const o = path.join(D, f); fs.mkdirSync(path.dirname(o), { recursive: true }); fs.writeFileSync(o, c); R[f] = [Buffer.byteLength(c), createHash('sha256').update(c).digest('hex').slice(0, 16)]; }
+fs.writeFileSync(path.join(D, 'liste.json'), JSON.stringify(R, null, 1)); console.log(JSON.stringify(R, null, 1));
