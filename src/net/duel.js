@@ -37,7 +37,7 @@ export class Duel extends Game {
   // sa réponse arrive souvent un instant avant que la balle affichée n'atteigne sa raquette : on laisse la balle finir sa course, un peu plus vite, et le contact se fait au bon endroit. Au plus 150 ms
   approche(m, ms) {
     if (m.k !== 's' || m.sv || this.by !== 0 || this.state !== 'rally' || this.fault || !this.goal || (this.cal && this.cal.brut) || !Array.isArray(m.p) || num(m.pt, 0, 200) !== this.pt) return false;
-    if (m.q === undefined) { m.q = ms; const p = { x: -num(m.p[0], -2, 2), y: num(m.p[1], .02, 2.6), z: -num(m.p[2], -.2, 3.4) }, tc = firstZ(this.path, -p.z, -1, this.t); m.tc = p.z < this.ball.z - .04 && tc < this.goal.tc + .15 ? tc : 0; if (m.tc) this.goal = { ...this.goal, tc, p, vite: true }; }
+    if (m.q === undefined) { m.q = ms; const p = { x: -num(m.p[0], -2, 2), y: num(m.p[1], .02, 2.6), z: -num(m.p[2], -.2, 3.4) }, tc = firstZ(this.path, -p.z, -1, this.t); m.tc = p.z < this.ball.z - .04 && tc < this.goal.tc + .15 ? tc : 0; if (m.tc) this.goal = { ...this.goal, tc, p, vite: true, sp: { t: num((m.sp || [])[0], -2, 2), s: -num((m.sp || [])[1], -2, 2) } }; }
     return this.t < m.tc - .004 && ms - m.q < 150; }
   pump(ms) {
     const m = this.rx; if (!m || this.pend || this.state === 'over' || this.approche(m, ms)) return; this.rx = null; this.seen = m.n;

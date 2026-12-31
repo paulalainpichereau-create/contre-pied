@@ -20,7 +20,7 @@ import { camera as camPodium } from './render/podium.js';
 import './ui/ligue.js';
 import './ui/profil.js';
 import './ui/revue.js';
-import './render/raquettes.js';
+import { prise } from './render/raquettes.js';
 import './ui/panneau-revue.js';
 import './ui/evenements.js';
 // ===== BOUCLE DE RENDU =====
@@ -53,9 +53,9 @@ function step(dt, now) {
   const vu = G.vue(), b = vu.b, on = E.scr === 'play' || E.scr === 'pause';
   { const v = E.scr === 'org' ? 1 : E.scr === 'home' && $('#home').classList.contains('hab') ? 2 : 0; if (v !== E.vo) { E.vo = v; E.voH = 0; } if (v && E.voH !== Hh + Lg / 1e4) { E.voH = Hh + Lg / 1e4; v === 1 ? cam.setViewOffset(Lg, Hh, 0, Hh * .3, Lg, Hh) : cam.setViewOffset(Lg, Hh, -W * .23, -Hh * .015, Lg, Hh); } /* toujours la largeur de l'image, sinon la vue s'étire sur écran large */ else if (!v && cam.view && cam.view.enabled) cam.clearViewOffset(); }
   if (E.foe) { let vise = null; const base = G.mode === 'duel' ? { x: Math.max(-.5, Math.min(.5, -G.remote.x)) } : { x: G.opp.x };
-    if (on && G.by === 0 && G.state === 'rally' && !G.fault) { const c = G.mode === 'voir' ? G.arrive : G.mode === 'duel' ? G.goal : G.plan; if (c && c.p) { const reste = Math.max(0, (c.tc - G.t) / Math.max(.2, G.vit || 1)); let manque = 0; if (G.mode === 'match' && c.kind !== 'hit') manque = c.p.x < G.opp.x ? .42 : -.42; else if (G.robot) manque = .42 * (G.remote.l || 0); else if (G.mode === 'duel') { const e = -G.remote.x - c.p.x; if (E.foeLoin !== G.path && Math.abs(e) > .7 && reste < .04) E.foeLoin = G.path; if (E.foeLoin === G.path) manque = Math.sign(e) * .42; } vise = { p: c.p, reste, manque, tard: G.t - c.tc > .16 }; } } // main trop loin quand la balle arrive : on voit qu'elle est restée à côté
+    if (on && G.by === 0 && G.state === 'rally' && !G.fault) { const c = G.mode === 'voir' ? G.arrive : G.mode === 'duel' ? G.goal : G.plan; if (c && c.p) { const reste = Math.max(0, (c.tc - G.t) / Math.max(.2, G.vit || 1)); let manque = 0; if (G.mode === 'match' && c.kind !== 'hit') manque = c.p.x < G.opp.x ? .42 : -.42; else if (G.robot) manque = .42 * (G.remote.l || 0); else if (G.mode === 'duel') { const e = -G.remote.x - c.p.x; if (E.foeLoin !== G.path && Math.abs(e) > .7 && reste < .04) E.foeLoin = G.path; if (E.foeLoin === G.path) manque = Math.sign(e) * .42; } vise = { p: c.p, reste, manque, tard: G.t - c.tc > .16, sp: c.sp }; } } // main trop loin quand la balle arrive : on voit qu'elle est restée à côté
     const joue = G.by === 1 && G.state === 'rally', frappe = joue && E.foePath !== G.path; if (frappe) E.foeP = { ...b }; E.foePath = G.path;
-    E.foe.update(sdt, { base, balle: b, balle0: E.foeP || b, vise, frappe, sert: on && G.state === 'oppserve', menu: !on && (E.scr === 'home' || E.scr === 'gear' || E.scr === 'duo') }); }
+    E.foe.update(sdt, { base, prise: frappe ? prise(E.foeP, G.spinIn) : vise && vise.reste < .3 ? prise(vise.p, vise.sp) : null, sens: (vise ? vise.p.x : b.x) < E.foe.p.x ? -1 : 1, balle: b, balle0: E.foeP || b, vise, frappe, sert: on && G.state === 'oppserve', menu: !on && (E.scr === 'home' || E.scr === 'gear' || E.scr === 'duo') }); }
   // balle, ombre, traînée
   zone.visible = E.scr === 'play' && G.mode === 'tuto' && !!G.cours[G.step] && G.cours[G.step].key === 'drop'; if (zone.visible) zone.material.opacity = .56 + .12 * Math.sin(now / 260);
   ball.visible = blob.visible = on && b.y > -1; ball.position.set(b.x, b.y, b.z); const onT = Math.abs(b.x) < TB.W && Math.abs(b.z) < TB.L && b.y > TB.H - .02, gy = onT ? TB.H : 0, hgt = Math.max(0, b.y - gy); blob.position.set(b.x, gy + .006, b.z); blob.scale.setScalar(.7 + hgt * 1.1); blob.material.opacity = Math.max(.12, .95 - hgt * .8);

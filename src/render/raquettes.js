@@ -16,20 +16,28 @@ const PAL = Object.keys(STYLE).filter(k => k !== 'duo'), PRENOMS = { milo: 'milo
 export function couleurDe(nom, prises = []) { const s = String(nom || ''), k = PRENOMS[s.toLowerCase().replace(/ \d+$/, '')]; let i = k ? PAL.indexOf(k) : [...s].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7) % PAL.length; for (let n = 0; n < PAL.length && prises.includes(STYLE[PAL[i]].c); n++) i = (i + 1) % PAL.length; return STYLE[PAL[i]].c; } // la même couleur pour un même nom, partout
 // La raquette d'en face se déplace comme un bras : elle part dès que la balle est jouée, accélère, ralentit, et arrive au point de rencontre juste avant la balle. Aucun geste de frappe
 const AVANCE = .09, REPLI = .55; // elle est en place un peu avant la balle ; puis elle revient en une demi-seconde
+// Comment la raquette aborde la balle : [bascule avant, bascule de côté, décalage en hauteur, décalage en profondeur]
+const PRISES = {
+  lift: [.2, -.24, -.02, -.035],    // effet lifté : presque droite, un peu fermée, derrière la balle
+  coupe: [-.95, -.75, -.06, -.04],   // effet coupé : ouverte, face vers le haut, sous la balle
+  cote: [-.15, -1.2, -.02, -.035],   // effet latéral : manche sur le côté
+  dessous: [1.5, 0, -.055, -.01] };  // balle basse au-dessus de la table : à plat, dessous, le manche vers lui
+export function prise(p, sp) { return p.z > -1.36 && p.y < 1.06 ? 'dessous' : sp && sp.t < -.25 ? 'coupe' : sp && Math.abs(sp.s) > .42 ? 'cote' : 'lift'; }
 export class Player {
-  constructor(o) { this.o = o; const s = this.s = STYLE[o.id]; this.root = new THREE.Group(); S.add(this.root); this.rk = racketMesh(s.c, '#1a1614', s.g, s.w, s.h, s.wd); this.root.add(this.rk); this.p = v3(0, 1, -1.55); this.v = v3(); this.t = Math.random() * 9; this.k = 1.9; this.touche = 0; this.but = v3(); this.menu = false; }
+  constructor(o) { this.o = o; const s = this.s = STYLE[o.id]; this.root = new THREE.Group(); S.add(this.root); this.rk = racketMesh(s.c, '#1a1614', s.g, s.w, s.h, s.wd); this.root.add(this.rk); this.p = v3(0, 1, -1.55); this.v = v3(); this.t = Math.random() * 9; this.k = 1.9; this.touche = 0; this.tenue = 0; this.pr = 'lift'; this.i = [.1, -.24]; this.but = v3(); this.menu = false; }
   vers(but, T, dt) { for (let r = Math.min(dt, .1); r > 0; r -= .008) { const h = Math.min(.008, r), q = Math.max(.045, T); for (const a of 'xyz') { this.v[a] += (6 * (but[a] - this.p[a]) / q / q - 4 * this.v[a] / q) * h; this.p[a] += this.v[a] * h; } T -= h; } } // le mouvement le plus doux qui arrive à l'heure et s'arrête
   // o.base : où il se tient ; o.balle : où elle est, à l'écran ; o.vise : { p, reste, manque } quand elle vient vers lui ; o.frappe : il vient de la jouer ; o.sert : il a la balle en main
   update(dt, o) {
     this.t += dt; const t = this.t, b = this.but; let T = REPLI, size = 2.15; if (o.menu !== this.menu) { this.menu = o.menu; if (!o.menu) { this.p.set(o.base.x, 1, -1.55); this.v.set(0, 0, 0); } }
     if (o.menu) { this.p.set(0, 1.36 + Math.sin(t * 1.4) * .02, -1.7); this.rk.rotation.set(-.06, Math.sin(t * .8) * .75, -.32, 'YXZ'); size = 3.3; this.k += (size - this.k) * Math.min(1, dt * 7); this.rk.position.copy(this.p); this.rk.scale.setScalar(this.k); return; }
-    if (o.frappe) this.touche = .07; else this.touche -= dt;
+    if (o.frappe) this.touche = .07; else this.touche -= dt; if (o.prise) { this.pr = o.prise; this.tenue = .22; } else this.tenue -= dt;
     b.set(o.base.x, 1 + Math.sin(t * 1.7) * .008, -1.55);
     if (o.vise) { const w = o.vise; if (w.reste > .02 || w.manque) { b.set(w.p.x + w.manque, w.p.y, w.p.z); T = w.reste - AVANCE; if (w.manque) T = Math.max(.16, T); } else { w.tard ? b.copy(this.p) : b.set(o.balle.x, o.balle.y, Math.max(-2.2, o.balle.z)); T = .07; } }
     else if (this.touche > 0) { b.set(o.balle0.x, o.balle0.y, o.balle0.z); T = .05; } // au contact : la raquette est là d'où part la balle
     else if (o.sert) { b.set(o.balle.x - .1, o.balle.y - .06, -1.55); T = .22; }
+    const A = PRISES[this.pr], sens = o.sens || 1; if (o.vise && !o.vise.manque || this.touche > 0) { b.y = Math.max(b.y + A[2], this.pr === 'dessous' ? TB.H + .035 : 0); b.z += A[3]; } // au contact, elle est derrière ou dessous, jamais au-dessus
     this.vers(b, T, dt); const p = this.p, haut = Math.max(.01, p.y - TB.H - .035), d = TB.L + p.z, k = d > -.03 && Math.abs(p.x) < TB.W + .12 ? Math.max(0, Math.min(1.42, Math.acos(Math.min(1, haut / .37)), Math.atan2(Math.max(0, d + .03), haut))) : 0; // au-dessus de la table, elle se couche juste assez, comme la mienne
-    this.couche = (this.couche || 0) + (k - (this.couche || 0)) * (1 - Math.exp(-dt * 14)); this.rk.rotation.set(Math.max(.1, this.couche), 0, -.24 * (1 - this.couche / 1.42) - Math.max(-.16, Math.min(.16, this.v.x * .05)), 'YXZ'); this.k += (size - this.k) * Math.min(1, dt * 7); this.rk.position.copy(p); this.rk.scale.setScalar(this.k);
+    this.couche = (this.couche || 0) + (k - (this.couche || 0)) * (1 - Math.exp(-dt * 14)); { const q = this.tenue > 0, m = 1 - Math.exp(-dt * (q ? 20 : 9)); this.i[0] += ((q ? A[0] : .1) - this.i[0]) * m; this.i[1] += ((q ? A[1] * (Math.abs(A[1]) > .3 ? sens : 1) : -.24) - this.i[1]) * m; } const plat = this.couche / 1.42; this.rk.rotation.set(this.i[0] > 0 || plat > .02 ? Math.max(this.i[0] * (1 - plat), this.couche, this.i[0]) : this.i[0], 0, this.i[1] * (1 - plat) - Math.max(-.16, Math.min(.16, this.v.x * .05)), 'YXZ'); this.k += (size - this.k) * Math.min(1, dt * 7); this.rk.position.copy(p); this.rk.scale.setScalar(this.k);
   }
   dispose() { S.remove(this.root); this.root.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
 }
