@@ -45,11 +45,8 @@ function step(dt, now) {
   // caméra
   if (E.scr === 'gear' || E.scr === 'duo') { const c = G.aspect < 1.9; hero.scale.setScalar(c ? 2.05 : 2.7); hero.position.y = c ? 1.47 : 1.56; } if (E.scr === 'gear' || E.scr === 'duo') hero.rotation.set(-.06, Math.sin(now / 1000 * .8) * .8, -.32, 'YXZ');
   E.camK += ((E.scr === 'home' || E.scr === 'gear' || E.scr === 'duo' ? 0 : E.scr === 'end' ? .35 : 1) - E.camK) * Math.min(1, dt * 4); const k = E.camK * E.camK * (3 - 2 * E.camK), th = now / 1000;
-  { // l'amortie se regarde d'en haut : la caméra monte le temps que la balle meure, puis redescend avant que je rejoue
-    const am = play && G.by === 0 && G.last && G.last.drop && !G.last.popped && (G.state === 'rally' || G.state === 'point') && !G.pend, zn = play && G.mode === 'tuto' && G.state === 'oppserve' && G.cours[G.step] && G.cours[G.step].key === 'drop' && G.t < G.tServe - .3;
-    E.vueK += ((am || zn ? 1 : 0) - E.vueK) * Math.min(1, dt * (am ? 6.5 : zn ? 5 : 10)); if (E.vueK < .002) E.vueK = 0; }
   E.shake *= Math.exp(-dt * 11); const sx = (Math.random() - .5) * E.shake, sy = (Math.random() - .5) * E.shake;
-  cam.position.set(lerp(.32 + Math.sin(th * .25) * .12, CAM.x, k) + sx, lerp(1.42, CAM.y, k) + sy, lerp(.95, CAM.z, k)); A.set(lerp(0, 0, k) + sx, lerp(E.scr === 'home' ? .76 + Math.max(0, Math.min(.16, (2.16 - G.aspect) * .27)) : .88, CAM.ty, k), lerp(-1.85, CAM.tz, k)); if (E.vueK) { cam.position.y += 1.75 * E.vueK; cam.position.z -= 1.3 * E.vueK; A.y -= .15 * E.vueK; A.z -= .35 * E.vueK; } cam.lookAt(A);
+  cam.position.set(lerp(.32 + Math.sin(th * .25) * .12, CAM.x, k) + sx, lerp(1.42, CAM.y, k) + sy, lerp(.95, CAM.z, k)); A.set(lerp(0, 0, k) + sx, lerp(E.scr === 'home' ? .76 + Math.max(0, Math.min(.16, (2.16 - G.aspect) * .27)) : .88, CAM.ty, k), lerp(-1.85, CAM.tz, k)); cam.lookAt(A);
   ticPodium(dt, now); if (auPodium()) { cam.userData.haut = G.aspect; camPodium(); }
   // adversaire
   const inPath = G.path && G.by === 0, vu = G.vue(), b = vu.b, on = E.scr === 'play' || E.scr === 'pause', rt = G.state === 'oppserve' ? G.t : inPath ? G.t : 99;

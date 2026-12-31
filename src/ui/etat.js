@@ -7,7 +7,6 @@ export const E = {
   foe: null,
   shake: 0,
   camK: 0,
-  vueK: 0,
   t0: 0,
   hintT: 0,
   tally: {},

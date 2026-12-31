@@ -1,17 +1,18 @@
 import { clamp, lerp } from './outils.js';
 import { TB, CAM, CFG, ARC } from './constants.js';
+const KMde = t => t < 0 ? CFG.KM * CFG.plane : CFG.KM; // une balle coupée plane un peu, sans traîner en l'air
 // ===== CAMERA : projection commune au jeu et au rendu =====
 export const _p = Math.atan2(CAM.y - CAM.ty, CAM.z - CAM.tz), _c = Math.cos(_p), _s = Math.sin(_p);
 // ===== PHYSIQUE =====
 function deriv(b) {
   const v = Math.hypot(b.vx, b.vy, b.vz), h = Math.hypot(b.vx, b.vz) || 1e-6, D = CFG.DT;
-  const ax = -CFG.KD * v * b.vx + CFG.KM * b.st * b.vy * b.vx / h + CFG.KS * b.ss * h;
-  const az = -CFG.KD * v * b.vz + CFG.KM * b.st * b.vy * b.vz / h;
-  const ay = -CFG.G - CFG.KD * v * b.vy - CFG.KM * b.st * h;
+  const ax = -CFG.KD * v * b.vx + KMde(b.st) * b.st * b.vy * b.vx / h + CFG.KS * b.ss * h;
+  const az = -CFG.KD * v * b.vz + KMde(b.st) * b.st * b.vy * b.vz / h;
+  const ay = -CFG.G - CFG.KD * v * b.vy - KMde(b.st) * b.st * h;
   b.vx += ax * D; b.vy += ay * D; b.vz += az * D; b.x += b.vx * D; b.y += b.vy * D; b.z += b.vz * D;
 }
 function bounce(b) {
-  b.vy = -b.vy * .87; const h = Math.hypot(b.vx, b.vz) || 1e-6, f = b.st >= 0 ? Math.min(1.3, .82 + .2 * b.st + .32 * Math.max(0, b.st - .75)) : Math.max(.12, .84 + b.st * 1.2 / h); // l'effet coupé freine la balle au rebond, surtout si elle est lente
+  b.vy = -b.vy * .87; const h = Math.hypot(b.vx, b.vz) || 1e-6, f = b.st >= 0 ? Math.min(1.3, .82 + .2 * b.st + .32 * Math.max(0, b.st - .75)) : Math.max(.12, .84 + b.st * CFG.frein / h); // l'effet coupé freine la balle au rebond, surtout si elle est lente
   b.vx = b.vx * f + b.ss * .5; b.vz *= f; b.st *= .6; b.ss *= .4;
 }
 export function simulate(p, v, sp, maxT = 3.2) {
@@ -47,7 +48,7 @@ export function flight(p, v, sp) {
 // trouve la vitesse initiale qui fait tomber la balle sur (tx,tz)
 export function solve(p, tx, tz, T, sp, clear = .03) {
   T *= ARC;
-  let vy = (TB.H + TB.R - p.y + .5 * (CFG.G + CFG.KM * sp.t * 5) * T * T) / T, v;
+  let vy = (TB.H + TB.R - p.y + .5 * (CFG.G + KMde(sp.t) * sp.t * 5) * T * T) / T, v;
   for (let k = 0; k < 50; k++) {
     v = { x: (tx - p.x) / T, y: vy, z: (tz - p.z) / T }; let f;
     for (let i = 0; i < 9; i++) { f = flight(p, v, sp); v.x += (tx - f.x) / f.t * .9; v.z += (tz - f.z) / f.t * .9; }

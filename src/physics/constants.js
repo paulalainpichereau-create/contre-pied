@@ -11,6 +11,8 @@ export const CFG = {
   dropLag: .22,           // surprise de l'adversaire sur une amortie réussie (s)
   lift: [.3, .3, .8], lat: [.15, .45], coupe: [.5, .25], gearFx: .28, rebond: .75, rPal: .088, gene: .9, // effets du joueur : lift, latéral, coupé ; part de la raquette par point d'effet
   tReponse: .04,          // retard moyen (s) entre la balle arrivée chez l'autre et sa réponse, réparti sur tout le vol
+  frein: .55,             // ce qu'une balle coupée perd de vitesse au rebond
+  plane: .35,             // part de la portance gardée par une balle coupée
   tTrajet: .28,            // temps ajouté (s) quand la balle part loin de la raquette, par largeur d'écran à parcourir au-delà d'un quart
   bas: .62,              // un geste ne coupe la balle que s'il descend franchement ; un geste de côté qui plonge un peu reste une frappe
   dropS: 2.7,             // vers le bas, sous cette vitesse : amortie
