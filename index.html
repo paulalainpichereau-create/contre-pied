@@ -8,22 +8,25 @@
 <link rel="preload" href="/contre-pied/fonts/barlow-condensed-600.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/contre-pied/fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/contre-pied/fonts/big-shoulders-900.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="icon" type="image/svg+xml" href="/contre-pied/icone.svg">  <script type="module" crossorigin src="/contre-pied/assets/index-D4-X8xFz.js"></script>
-  <link rel="stylesheet" crossorigin href="/contre-pied/assets/index-DIQU_a6B.css">
+<link rel="icon" type="image/svg+xml" href="/contre-pied/icone.svg">  <script type="module" crossorigin src="/contre-pied/assets/index-BkxvzmMk.js"></script>
+  <link rel="stylesheet" crossorigin href="/contre-pied/assets/index-BjFGRRMS.css">
 </head><body>
 <div id="app">
  <div id="chg"><b>Sidespin</b><p>Chargement…</p><i></i><button hidden>Recharger</button><small></small></div>
  <style>#chg{z-index:9;color:#fff;text-align:center;background:#0d0f13;place-content:center;justify-items:center;gap:14px;padding:24px;font:600 20px/1.3 BC,Arial Narrow,sans-serif;display:grid;position:absolute;inset:0}#chg b{font:900 60px/.9 BS,BC,sans-serif}#chg i{background:linear-gradient(90deg,#ffd23f 40%,#3a3f49 0) 0/200%;border-radius:3px;width:120px;height:5px;animation:1.2s linear infinite chg}@keyframes chg{to{background-position:-200%}}#chg button{color:#16181d;background:#ffd23f;border-radius:6px;min-height:56px;padding:0 26px;font-size:24px}#chg small{color:#cdd1d8;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text;max-width:300px;font-size:14px}</style>
  <script>
  // tant que le jeu n'a pas démarré : on le dit, on réessaie si un fichier n'arrive pas, et on montre l'erreur s'il y en a une
- (function(){var c=document.getElementById('chg'),n=0,fini=false,q=function(s){return c.querySelector(s)};
- function dit(t,d){if(fini)return;q('p').textContent=t;q('button').hidden=false;if(d)q('small').textContent=d}
+ (function(){var EN={'Chargement…':'Loading…','Recharger':'Reload','Le jeu n’a pas pu démarrer.':'The game could not start.','Le jeu n’arrive pas jusqu’ici. Vérifie ta connexion.':'The game can’t get through. Check your connection.','Connexion difficile, je réessaie…':'Weak connection, trying again…','C’est long… La connexion est peut-être lente.':'Taking a while… The connection may be slow.'},lg;try{lg=JSON.parse(localStorage.getItem('contrepied1')||'{}').lang}catch(e){}
+ var en=lg?lg==='en':!/^fr\b/i.test((navigator.languages&&navigator.languages[0])||navigator.language||'fr'),t=function(s){return en&&EN[s]||s};
+ var c=document.getElementById('chg'),n=0,fini=false,q=function(s){return c.querySelector(s)};
+ if(en){document.documentElement.lang='en';q('p').textContent=t('Chargement…');q('button').textContent=t('Recharger')}
+ function dit(m,d){if(fini)return;q('p').textContent=t(m);q('button').hidden=false;if(d)q('small').textContent=d}
  q('button').onclick=function(){location.replace(location.pathname+'?r='+Date.now()+location.hash)};
  window.__pret=function(){fini=true;c.remove()};
- addEventListener('error',function(e){if(fini)return;var t=e.target,u=t&&(t.src||t.href);
-  if(u&&t!==window){if(t.tagName==='SCRIPT')encore(u);else if(t.rel==='stylesheet'&&!/[?&]r=/.test(location.search))q('button').click();return}
+ addEventListener('error',function(e){if(fini)return;var z=e.target,u=z&&(z.src||z.href);
+  if(u&&z!==window){if(z.tagName==='SCRIPT')encore(u);else if(z.rel==='stylesheet'&&!/[?&]r=/.test(location.search))q('button').click();return}
   dit('Le jeu n’a pas pu démarrer.',(e.message||'')+' '+String(e.filename||'').split('/').pop()+':'+(e.lineno||'')+':'+(e.colno||''))},true);
- function encore(u){if(fini)return;if(++n>3)return dit('Le jeu n’arrive pas jusqu’ici. Vérifie ta connexion.');q('p').textContent='Connexion difficile, je réessaie…';setTimeout(function(){import(u.split('?')[0]+'?r='+n).catch(function(e){/fetch|load|import/i.test(e.message)?encore(u):dit('Le jeu n’a pas pu démarrer.',e.message)})},700*n)}
+ function encore(u){if(fini)return;if(++n>3)return dit('Le jeu n’arrive pas jusqu’ici. Vérifie ta connexion.');q('p').textContent=t('Connexion difficile, je réessaie…');setTimeout(function(){import(u.split('?')[0]+'?r='+n).catch(function(e){/fetch|load|import/i.test(e.message)?encore(u):dit('Le jeu n’a pas pu démarrer.',e.message)})},700*n)}
  setTimeout(function(){dit('C’est long… La connexion est peut-être lente.')},12000)})();
  </script>
  <div id="vig"></div>
@@ -37,10 +40,11 @@
   <header><div id="marque"><img id="lg" alt="" hidden><h1 id="logo">Sidespin</h1><p id="mot" hidden></p></div><div id="hb"><button class="ic" id="orgb" aria-label="Habillage du tournoi" hidden></button><button class="ic" id="snd" aria-label="Son"></button></div></header>
   <section id="who"><div><h2 id="nm"></h2><p id="nk"></p></div></section>
   <p id="tip"></p>
-  <button class="cta" id="go">Jouer</button><div class="two"><button class="sec" id="cl">Classement</button><button class="sec" id="tb">Tournoi privé</button><button class="sec" id="d2">À deux</button><button class="sec" id="tu">Entraînement</button><button class="sec" id="ge">Ma raquette</button><button class="sec" id="ro"></button></div>
+  <div id="sal"><button aria-label="Arène précédente"></button><p>Arène<b></b></p><button aria-label="Arène suivante"></button></div>
+  <button class="cta" id="go">Jouer</button><div class="two"><button class="sec" id="cl">Classement</button><button class="sec" id="tb">Tournoi privé</button><button class="sec" id="d2">À deux</button><button class="sec" id="tu">Entraînement</button><button class="sec" id="ge">Ma raquette</button><button class="sec" id="pf">Mon profil</button></div>
  </main>
  <section id="end" class="pan sa" hidden><div id="fm" hidden><img alt=""><p></p><b></b><div id="fp"></div></div><h2></h2><p class="sc"></p><p id="adv" hidden></p><p id="obj" hidden></p><p id="gain"></p><div class="st"></div><button class="cta" id="e1"></button><div class="two"><button class="sec" id="e2"></button><button class="sec" id="e3">Revue du match</button><button class="sec" id="e4" hidden>Accueil</button></div></section>
-<section id="rev" hidden><header><button class="ic" id="r0" aria-label="Retour"></button><h2>Revue du match</h2></header><div class="rb"><p class="rs"></p><div class="rf rx"><h3>À travailler</h3><p></p></div><div class="rg rx"><h3>Ta force</h3><p></p></div><h3>Où tombent tes balles</h3><div class="rt"></div><div class="rz"></div><p class="rk"><i class="c"></i>parfaite<i></i>bonne<s></s>dehors</p><h3>Ton timing</h3><div class="rm"></div><div class="rp"></div><h3>Le fil du match</h3><div class="rl"></div><div class="fr"><h3>Tes frappes</h3><p></p><button class="sec"></button></div></div><footer><p class="ro">Objectif suivant : <b></b></p><button class="cta" id="r1"></button></footer></section>
+<section id="rev" hidden><header><button class="ic" id="r0" aria-label="Retour"></button><h2>Revue du match</h2></header><div class="rb"><p class="rs"></p><div class="rf rx"><h3>À travailler</h3><p></p></div><div class="rg rx"><h3>Ta force</h3><p></p></div><h3>Où tombent tes balles</h3><div class="rt"></div><div class="rz"></div><p class="rk"><i class="c"></i>parfaite<i></i>bonne<s></s>dehors</p><h3>Ton timing</h3><div class="rm"></div><div class="rp"></div><h3>Le fil du match</h3><div class="rl"></div><div class="fr"><h3>Réglage à ta main</h3><p></p><button class="sec"></button></div></div><footer><p class="ro">Objectif suivant : <b></b></p><button class="cta" id="r1"></button></footer></section>
  <section id="gear" class="sa" hidden><header><button class="ic" id="g0" aria-label="Retour"></button><h2>Ma raquette</h2><p><b id="pcs">0</b> jetons</p></header><div id="stats"></div><nav id="tabs"><button data-t="bois">Bois</button><button data-t="rev">Revêtement</button><button data-t="mousse">Mousse</button><button data-t="col">Couleur</button></nav><div id="parts"></div></section>
  <section id="duo" class="sa" hidden><header><button class="ic" id="g2" aria-label="Retour"></button><h2>À deux</h2></header><div><label for="nm2">Ton prénom</label><input id="nm2" maxlength="14" autocomplete="off" placeholder="Joueur"><p id="stt" role="status"></p><div id="who2"></div><input id="lk" readonly aria-label="Lien du match"><button class="cta" id="mk">Créer un match</button><p class="inv">Pour inviter quelqu’un : partage cette page avec lui depuis le menu de partage de Claude, puis ouvrez tous les deux «&nbsp;À&nbsp;deux&nbsp;».</p></div></section>
  <section id="tn" hidden><header><button class="ic" id="t0" aria-label="Retour"></button><h2></h2><img id="tlo" alt="" hidden><button class="sec" id="tpj"></button></header><nav id="tt"></nav><div id="tc"></div><footer id="tf"></footer><div id="tan" role="status" hidden></div></section>
@@ -53,7 +57,7 @@
   <div data-p="coul"><div id="opal"></div><div class="oc"><label>Sol<input type="color" id="osol"></label><label>Table<input type="color" id="otab"></label><label>Boutons<input type="color" id="oacc"></label></div><button class="sec" id="olc" hidden>Reprendre les couleurs du logo</button>
    <span class="lb">Forme des boutons</span><div class="sg" id="ofor"><button data-v="net">Nets</button><button data-v="rond">Arrondis</button><button data-v="carre">Carrés</button></div>
    <span class="lb">Raquette des joueurs</span><div class="sg" id="oraq"><button data-v="libre">La leur</button><button data-v="tournoi">Celle du tournoi</button></div><div class="oc" id="orc" hidden><label>Couleur de la raquette<input type="color" id="orq"></label></div></div>
-  <div data-p="salle"><span class="lb">Ambiance</span><div class="sg" id="osal"><button data-v="gymnase">Gymnase</button><button data-v="arene">Arène</button><button data-v="club">Club</button></div>
+  <div data-p="salle"><span class="lb">Ambiance</span><div class="sg" id="osal"><button data-v="gymnase">Gymnase</button><button data-v="arene">Arène</button><button data-v="club">Club</button><button data-v="toit">Toit de nuit</button><button data-v="plage">Plage</button><button data-v="jardin">Jardin</button></div>
    <span class="lb">Logo au sol</span><div class="sg" id="olos"><button data-v="non">Non</button><button data-v="oui">Oui</button></div></div>
   <div data-p="mots"><label for="omot">À l’accueil</label><input id="omot" maxlength="80" autocomplete="off" placeholder="Bonne chance à tous"><label for="ovic">Après une victoire</label><input id="ovic" maxlength="60" autocomplete="off" placeholder="Bravo, à la prochaine table"><label for="odef">Après une défaite</label><input id="odef" maxlength="60" autocomplete="off" placeholder="La revanche t’attend"></div>
   <button class="sec" id="oraz">Revenir au style Sidespin</button></div>
