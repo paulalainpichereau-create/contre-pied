@@ -24,7 +24,7 @@ import './render/raquettes.js';
 import './ui/panneau-revue.js';
 import './ui/evenements.js';
 // ===== BOUCLE DE RENDU =====
-let W = 0, Hh = 0, qual = 2, slowN = 0, fpsA = 16;
+let W = 0, Hh = 0, qual = 2, slowN = 0, fpsA = 16, essaiQ = null, bride = false;
 function applyQ() { R.setPixelRatio(Math.min(devicePixelRatio || 1, qual === 2 ? 2 : qual === 1 ? 1.4 : 1)); R.shadowMap.enabled = spot.castShadow = qual > 0; S.traverse(o => { if (o.material) (Array.isArray(o.material) ? o.material : [o.material]).forEach(m => m.needsUpdate = true); }); W = 0; }
 let Lg = 0;
 // la colonne de jeu (w) garde partout les mêmes proportions : sur un écran large, on ne fait qu'ouvrir la vue sur les côtés de la salle
@@ -34,7 +34,8 @@ const MANCHE = .37; // du centre de la palette au bout du manche, en mètres
 let couche = 0; const A = v3(), B = v3(), rz = { z: 1.6 }, tmp = {}, ptv = v3();
 function frame(now) {
   requestAnimationFrame(frame); const raw = now - (frame.l || now); frame.l = now; const dt = Math.min(.05, raw / 1000); resize();
-  if (raw < 200) { fpsA += (raw - fpsA) * .05; if (fpsA > 25 && qual > 0 && now > 2500) { if (++slowN > 40) { qual--; slowN = 0; fpsA = 16; applyQ(); } } else slowN = 0; }
+  if (raw < 200) { fpsA += (raw - fpsA) * .05; if (essaiQ && now > essaiQ.t) { if (fpsA > essaiQ.f * .85) { qual = essaiQ.q; bride = true; applyQ(); } essaiQ = null; } // baisser la qualité n'a rien changé : c'est le navigateur qui limite les images, on rend la netteté
+    if (fpsA > 25 && qual > 0 && now > 2500 && !bride && !essaiQ) { if (++slowN > 40) { essaiQ = { q: qual, f: fpsA, t: now + 1600 }; qual--; slowN = 0; applyQ(); } } else slowN = 0; }
   step(dt, now); R.render(S, cam);
 }
 function step(dt, now) {
@@ -78,8 +79,8 @@ function step(dt, now) {
   key.intensity = lerp(1.25, .55, k);
 }
 function ghost(now, rp, kf) { // main fantôme : montre le geste attendu
-  const g = $('#ghost'), s = G.mode === 'tuto' && G.state === 'rally' && G.wait ? G.cours[G.step] : null, serv = G.state === 'myserve' && (sv.nServe | 0) < 3; if (E.scr !== 'play' || !rp || !(s || serv)) { g.style.opacity = 0; return; }
-  const p = project(rp.x, rp.y, rp.z, G.aspect), w = app.clientWidth; let q = serv ? (now / 1300) % 1 : Math.max(0, Math.min(1, 1 - kf)), dx = 0, dy = OFF + .05; const e = serv ? Math.max(0, (q - .3) / .5) : Math.max(0, (q - .82) / .18), m = Math.min(1, e); if (!s || (s.key !== 'block' && s.key !== 'mur')) { dy += (.13 - m * .42) * (s && (s.key === 'chop' || s.key === 'drop') ? -1 : 1); if (s && s.key === 'side') dx = (m - .3) * .26 * (G.ok % 2 ? -1 : 1); } g.style.left = (.5 + (p.x + dx - .5) / GAIN) * w + 'px'; g.style.top = (p.y + dy) * w + 'px'; g.style.opacity = serv ? (q > .85 ? 0 : .9) : .85;
+  const g = $('#ghost'), s = G.mode === 'tuto' && G.state === 'rally' && G.wait ? G.cours[G.step] : null, serv = G.state === 'myserve' && (sv.nServe | 0) < 3; if (E.scr !== 'play' || !rp || !(s || serv)) { if (!g.hidden) g.hidden = true; return; } g.hidden = false; // caché pour de bon, et déplacé sur son propre calque : sinon Safari laisse des morceaux de cercle derrière lui
+  const p = project(rp.x, rp.y, rp.z, G.aspect), w = app.clientWidth; let q = serv ? (now / 1300) % 1 : Math.max(0, Math.min(1, 1 - kf)), dx = 0, dy = OFF + .05; const e = serv ? Math.max(0, (q - .3) / .5) : Math.max(0, (q - .82) / .18), m = Math.min(1, e); if (!s || (s.key !== 'block' && s.key !== 'mur')) { dy += (.13 - m * .42) * (s && (s.key === 'chop' || s.key === 'drop') ? -1 : 1); if (s && s.key === 'side') dx = (m - .3) * .26 * (G.ok % 2 ? -1 : 1); } g.style.transform = `translate3d(${((.5 + (p.x + dx - .5) / GAIN) * w).toFixed(1)}px,${((p.y + dy) * w).toFixed(1)}px,0)`; g.style.opacity = serv ? (q > .85 ? 0 : .9) : .85;
 }
 // crochets de test
 window.__jeu = { G, sv, etat() { const w = G.wait, a = app.getBoundingClientRect(), P = p => { const q = project(p.x, p.y, p.z, G.aspect); return { x: Math.round(a.left + q.x * a.width), y: Math.round(a.top + q.y * a.width) }; }; return { ecran: E.scr, phase: G.state, mode: G.mode, adversaire: G.cfg.name, score: G.score, echange: G.rally, balle: P(G.ball), cible: w ? { ...P(w.p), dansMs: Math.round((w.tc - G.t) / (G.cfg.gs * G.allure() * G.rate()) * 1000), haute: !!w.high, coupee: G.spinIn.t < -.3 } : null, adversaireX: +G.opp.x.toFixed(2), qualite: qual, imageMs: Math.round(fpsA) }; }, step, R, S, cam };
