@@ -3,7 +3,6 @@ import { clamp, lerp } from '../physics/outils.js';
 import { TB, CFG } from '../physics/constants.js';
 import { project } from '../physics/projection.js';
 import { simulate, flight, solve, solveServe, firstZ } from '../physics/trajectoire.js';
-import { TUTO } from './entrainement.js';
 const FIN = .50; // un coup gagnant adverse laisse deux fois moins de temps
 // ===== CERVEAU : comment un adversaire lit, se place et frappe. Ces méthodes s'ajoutent à Game =====
 export const CERVEAU = {
@@ -66,7 +65,7 @@ export const CERVEAU = {
   },
   oppServe() {
     const c = this.cfg, r = this.rnd, b = { ...this.ball };
-    if (this.mode === 'tuto') { const s = TUTO[Math.min(this.step, TUTO.length - 1)], sp = { t: s.spin, s: 0 }; this.isServe = false; const v = solve(b, s.x[this.ok % 2], .92, .66, sp, .1); this.rally = 0; this.wait = this.launch(1, b, v, sp); this.emit('hit', { by: 1, p: .1, sp, pos: b }); return; }
+    if (this.mode === 'tuto') { const s = this.cours[Math.min(this.step, this.cours.length - 1)], k = this.try || 0, sp = { t: s.spin, s: s.cote ? s.cote[k % 2] : 0 }; this.isServe = false; const v = solve(b, this.atelier ? s.x[k % s.x.length] : s.x[this.ok % 2], .92, s.T || .66, sp, s.haut || .1); this.rally = 0; this.wait = this.launch(1, b, v, sp); if (this.wait) this.wait.high = s.key === 'smash'; this.emit('hit', { by: 1, p: .1, sp, pos: b }); return; }
     const sp = { t: r() < c.back ? -.6 : c.top * .6, s: r() < c.side ? (r() < .5 ? -.45 : .45) : 0 }, tx = (r() * 2 - 1) * c.place * .5;
     this.guess = this.predict(); this.isServe = true; let sv = solveServe(b, tx, .95, lerp(3.7, 4.7, c.pow), sp), stx = tx; for (let i = 0; i < 4; i++) { const pa = simulate(b, sv, sp, 1.8), q = pa.at(firstZ(pa, CFG.zc, 1, .1)); if (Math.abs(q.x) <= .6) break; stx -= Math.sign(q.x) * (Math.abs(q.x) - .56); sv = solveServe(b, stx, .95, lerp(3.7, 4.7, c.pow), sp); } this.wait = this.launch(1, b, sv, sp); this.isServe = false; if (this.wait) this.wait.high = false; this.rally = 1; this.inP = .2; this.fin = null; this.last = null; this.lastOppIn = null; this.emit('hit', { by: 1, p: .2, sp, serve: true, pos: b });
   },

@@ -1,6 +1,7 @@
+import { ATELIERS } from '../ai/entrainement.js';
+import { finAtelier } from './profil.js';
 import { TB } from '../physics/constants.js';
 import { OPPS } from '../ai/adversaires.js';
-import { TUTO } from '../ai/entrainement.js';
 import { atterrit } from './revue.js';
 import { $, sv, save, track } from './sauvegarde.js';
 import { E } from './etat.js';
@@ -42,8 +43,9 @@ export function onEv(k, d) {
     else { const kill = d.why === 'missed' && G.inP > .6; if (d.fin === 'attaque') { msg('Attaque !', { centre: `${foeName()} cogne les balles au centre`, vrille: `${foeName()} attaque les réponses molles à ses effets`, patience: `${foeName()} choisit son moment : conclus plus tôt`, exigence: `${foeName()} attaque les frappes imparfaites` }[G.cfg.arme] || '', 1.6, '#ff8f78'); E.tally.flood = (E.tally.flood || 0) + 1; } else if (d.fin === 'contre') { msg('Contré !', d.side === 2 ? `${foeName()} attendait ta balle au centre` : !d.side ? `${foeName()} attendait ton amortie` : d.alt ? `Gauche, droite… ${foeName()} a compris ton rythme` : `${foeName()} attendait ta balle à ${d.side < 0 ? 'gauche' : 'droite'}${d.puis ? ', puis a smashé' : ''}`, 1.6, '#ff8f78'); E.tally.lu = (E.tally.lu || 0) + 1; E.luK = d.alt ? 'alt' : d.side === 2 ? 'centre' : d.side ? 'coin' : '';  } else if (d.fin === 'smash') { msg('Smash adverse', 'Tu étais débordé, ta balle est montée', 1.6, '#ff8f78'); E.tally.flood = (E.tally.flood || 0) + 1; } else msg(kill ? 'Trop rapide !' : d.tip === 'flood' ? 'Débordé' : WHY[d.why] || 'Point adverse', neuf(kill ? causeKill() : TIP[d.tip] || TIP[d.why] || ''), 1.4, '#ff8f78'); { const beau = d.fin || kill; SFX.ooh(beau ? 1 : .7); SFX.crowd(beau ? .4 : .12); if (beau) joie(.3, 1); buzz(beau ? 70 : 30); } E.foe.mood = 1; }
     if (d.who === 1) { const c = d.tip === 'passive' ? 'passif' : d.tip === 'flood' ? 'flood' : d.tip === 'force' ? 'force' : d.tip === 'early' ? 'tot' : d.tip === 'late' ? 'tard' : d.why; if (CONSEIL[c]) E.tally[c] = (E.tally[c] || 0) + 1; } track('point', { o: G.cfg.id, who: d.who, why: d.why, tip: d.tip, r: d.rally });
   }
-  else if (k === 'tuto') { const s = TUTO[d.step]; if (s) { txt($('#ral'), `Geste ${d.step + 1} sur ${TUTO.length}`); $('#ral').classList.add('on'); hint(s.text, `${Math.min(d.ok, s.n)} / ${s.n}`); if (d.good) SFX.ok(); else if (d.good === false && !d.trop) hint(s.text, 'Pas encore : refais le geste'); if (d.trop) { hint('Encore plus doucement', 'Comme si tu retenais la balle'); } if (d.z) setTimeout(() => quick(Math.round(d.z * 100) + ' cm du filet', d.good ? '#ffd23f' : '#e3e5ea', { x: -.3, y: 1.1, z: -.3 }), 420); } }
-  else if (k === 'regle') { sv.cal = d; save(); track('regle', d); }
+  else if (k === 'tuto') { const s = G.cours[d.step]; if (s) { txt($('#ral'), G.atelier ? ATELIERS[G.atelier].nom : `Geste ${d.step + 1} sur ${G.cours.length}`); $('#ral').classList.add('on'); hint(s.text, `${Math.min(d.ok, s.n)} / ${s.n}`); if (d.good) SFX.ok(); else if (d.good === false && !d.trop) hint(s.text, 'Pas encore : refais le geste'); if (d.trop) { hint('Encore plus doucement', 'Comme si tu retenais la balle'); } if (d.z) setTimeout(() => quick(Math.round(d.z * 100) + ' cm du filet', d.good ? '#ffd23f' : '#e3e5ea', { x: -.3, y: 1.1, z: -.3 }), 420); } }
+  else if (k === 'regle') { E.calAv = sv.cal ? { ...sv.cal } : {}; sv.cal = d; save(); track('regle', d || {}); }
+  else if (k === 'tutoend' && d && d.atelier) { hint(''); $('#ral').classList.remove('on'); msg('Terminé', ATELIERS[d.atelier].nom, 1.4, '#ffd23f'); SFX.ok(); finAtelier(d.atelier, d.essais, E.calAv); }
   else if (k === 'tutoend') { sv.tuto = true; track('tuto', { s: Math.round((performance.now() - E.t0) / 1000) }); hint(''); $('#ral').classList.remove('on'); { const m = sv.cal ? sv.cal.ms : 0; msg('Réglé à ta main', Math.abs(m) >= 12 ? `Tu frappais un peu ${m > 0 ? 'tard' : 'tôt'} : c’est corrigé` : 'Force, amortie et timing suivent tes gestes', 2.1, '#ffd23f'); } SFX.crowd(.8); setTimeout(() => { if (E.scr === 'play' && G.mode === 'tuto') home(); }, 2300); }
   else if (k === 'end') setTimeout(() => { if (E.scr === 'play') G.mode === 'duel' ? duelEnd(d) : endScreen(d); }, 500);
 }

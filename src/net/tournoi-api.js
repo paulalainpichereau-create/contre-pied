@@ -3,10 +3,11 @@ import * as TO from '../../serveur/tournoi.js';
 import { habillage as controle, nomPropre } from '../../serveur/classement.js';
 import { OPPS } from '../ai/adversaires.js';
 import { sv, save } from '../ui/sauvegarde.js';
+import { vueT } from '../langue/index.js';
 export const SERVEUR = import.meta.env.VITE_SERVEUR || '', DEMO = !SERVEUR;
-export async function appelle(chemin, corps) { let r; try { r = await fetch(SERVEUR + chemin, corps ? { method: 'POST', body: JSON.stringify(corps) } : undefined); } catch (e) { return { erreur: 'Serveur injoignable. Vérifie ta connexion.' }; } try { return await r.json(); } catch (e) { return { erreur: 'réponse illisible' }; } }
+export async function appelle(chemin, corps) { let r; try { r = await fetch(SERVEUR + chemin, corps ? { method: 'POST', body: JSON.stringify(corps) } : undefined); } catch (e) { return { erreur: 'Serveur injoignable. Vérifie ta connexion.' }; } try { return vueT(await r.json()); } catch (e) { return { erreur: 'réponse illisible' }; } }
 export async function identite(nom) { // un pseudo et une clé tirée au hasard, gardée dans ce téléphone ; ni adresse mail ni mot de passe
-  if (sv.moi && (!nom || nomPropre(nom) === sv.moi.nom)) return sv.moi; const r = await appelle('/joueur', { nom: nom || sv.nm || 'Joueur' }); if (r.erreur) return r; sv.moi = { id: r.id, cle: r.cle, nom: r.nom }; save(); return sv.moi; }
+  if (sv.moi && (!nom || nomPropre(nom) === sv.moi.nom)) return sv.moi; if (sv.moi) { const x = await appelle('/profil/nom', { id: sv.moi.id, cle: sv.moi.cle, nom }); if (x.erreur) return x; sv.moi.nom = sv.nm = x.nom; save(); return sv.moi; } const r = await appelle('/joueur', { nom: nom || sv.nm || 'Joueur' }); if (r.erreur) return r; sv.moi = { id: r.id, cle: r.cle, nom: r.nom }; save(); return sv.moi; }
 const enLigne = {
   async cree(h, max, nom) { const m = await identite(nom); return m.erreur ? m : appelle('/tournoi', { id: m.id, cle: m.cle, habillage: h, max }); },
   voir: code => sv.moi ? appelle(`/tournoi/${code}/voir`, { id: sv.moi.id, cle: sv.moi.cle }) : appelle('/tournoi/' + code),

@@ -2,9 +2,9 @@ import { clamp, lerp, hasard } from './outils.js';
 import { TB, CAM, CFG, gearSum, ZONE, SERVICE, ARC } from './constants.js';
 import { project } from './projection.js';
 import { simulate, flight, solve, solveServe, firstZ } from './trajectoire.js';
-import { mediane, reglage, normal, plat } from './geste.js';
+import { mediane, reglage, atelier, normal, plat, typeDe } from './geste.js';
 import { OPPS, GOLD } from '../ai/adversaires.js';
-import { TUTO } from '../ai/entrainement.js';
+import { TUTO, ATELIERS } from '../ai/entrainement.js';
 import { CERVEAU } from '../ai/cerveau.js';
 // ===== MOTEUR DE MATCH =====
 // où la balle rencontre la raquette, en rayons de palette (1 = le bord). Un geste traverse la balle : on garde le point de passage le plus proche
@@ -20,7 +20,9 @@ export class Game {
     this.mode = 'match'; this.tier = tier | 0; const c0 = OPPS[i]; const k = Math.min(5, this.tier); const cb = this.tier ? { ...c0, ...GOLD[c0.id].set } : c0; this.cfg = this.tier ? { ...cb, gs: cb.gs + .01 + .02 * k + (cb.gsx || 0), read: Math.min(1, c0.read + .15 * k), speed: cb.speed + .06 * k, pow: Math.min(1, cb.pow + .05 * k), pun: cb.pun + .05 * k, tol: c0.tol - .02 * k, err: c0.err * .85 } : { ...c0 }; this.cfg.gs *= ARC; this.oi = i; this.score = [0, 0]; this.first = first ?? 0;
     this.stats = { rally: 0, perfect: 0, smash: 0, cut: 0, wrong: 0, win: 0, lift: 0, hits: 0, faults: {}, points: 0 }; this.opp.x = 0; this.opp.z = this.cfg.bz; this.hist = []; this.lastSp = null; this.guess = null; this.nextPoint();
   }
-  startTuto() { this.mode = 'tuto'; this.cfg = { ...OPPS[0], id: 'robot', name: 'Le lance-balles', gs: .62 * ARC, tol: 1.1 }; this.try = 0; this.opp.x = 0; this.opp.z = -1.85; this.score = [0, 0]; this.step = 0; this.ok = 0; this.stats = { rally: 0, perfect: 0, smash: 0, cut: 0, wrong: 0, win: 0, lift: 0, hits: 0, faults: {}, points: 0 }; this.cal = null; this.mes = { n: [], f: [], c: [], d: [], tau: [] }; this.emit('tuto', { step: 0, ok: 0 }); this.nextPoint(); }
+  // l'écart entre le moment idéal et le moment où cette main frappe, pour ce type de balle
+  retard(w) { const c = this.cal; if (!c) return 0; if (!w.ty) w.ty = typeDe(project(w.p.x, w.p.y, w.p.z, this.aspect).x, this.main); return ((w.high && c.sm ? c.sm.ms : c[w.ty] ? c[w.ty].ms : c.ms) || 0) / 1000; }
+  startTuto(id = null) { this.mode = 'tuto'; this.atelier = id; const m = this.main === 'g' ? -1 : 1; this.cours = id ? ATELIERS[id].pas.map(s => ({ ...s, x: s.x.map(x => s.coup ? x * s.coup * m : x) })) : TUTO; this.essais = []; this.avant = id ? this.cal : null; this.cfg = { ...OPPS[0], id: 'robot', name: 'Le lance-balles', gs: .62 * ARC, tol: 1.1 }; this.try = 0; this.opp.x = 0; this.opp.z = -1.85; this.score = [0, 0]; this.step = 0; this.ok = 0; this.stats = { rally: 0, perfect: 0, smash: 0, cut: 0, wrong: 0, win: 0, lift: 0, hits: 0, faults: {}, points: 0 }; this.cal = null; this.mes = { n: [], f: [], c: [], d: [], a: [], tau: [] }; this.emit('tuto', { step: 0, ok: 0 }); this.nextPoint(); }
   server() { const n = this.score[0] + this.score[1], d = Math.min(...this.score) >= CFG.target - 1; return (this.first + (d ? n : n >> 1)) % 2; }
   nextPoint() { this.subis = 0;
     this.guess = null; this.blk = 0; this.dc = 0; this.rally = 0; this.path = null; this.plan = null; this.trail0 = 0; this.wait = null; this.pend = null; this.buf = null; { const q = this.mode === 'match' && this.hist ? this.predict() : null; this.oppGoal = { x: q && q.habit ? q.x * .35 * q.k * this.cfg.read : 0, z: this.cfg.bz }; }
@@ -103,7 +105,7 @@ export class Game {
     if (this.fault && this.t >= this.fault.t) return this.endPoint(this.fault.mine || this.by === 0 ? 1 : 0, this.fault.why);
     if (this.by === 0) { const p = this.plan; if (p && this.t >= p.tc) { if (p.kind === 'hit') return this.fireOpp(p); if (this.t >= p.tEnd) return this.endPoint(0, p.kind === 'whiff' ? 'whiff' : 'winner'); } return; }
     // à moi de jouer
-    const w = this.wait; if (!w) return; const tau = this.t - w.tc - (this.cal ? this.cal.ms / 1000 * this.cfg.gs : 0), tol = this.cfg.tol;
+    const w = this.wait; if (!w) return; const tau = this.t - w.tc - this.retard(w) * this.cfg.gs, tol = this.cfg.tol;
     if (this.t < w.tb + .01) return; // pas de volée
     const p = project(this.ball.x, this.ball.y, this.ball.z, this.aspect); p.x = clamp(p.x, .05, .95); p.y = Math.min(p.y, this.aspect - .2); // sortie de l'écran, elle se joue au bord
     const pi = project(w.p.x, w.p.y, w.p.z, this.aspect);
@@ -157,14 +159,14 @@ export class Game {
     this.planOpp(this.launch(0, p, v, sp), .2 + s * (court ? .1 : .3), this.mode === 'duel' ? sp : { t: sp.t * .8, s: sp.s * .5 }, null); this.isServe = false; this.rally = 1; this.stats.hits++; this.emit('hit', { by: 0, p: s, sp, q: 'service', pos: p });
   }
   firePlayer(o) {
-    const L = this.mode === 'tuto' && TUTO[this.step], brut = o.g, sens = L && L.cal && (L.key === 'chop' ? brut.y < -CFG.bas * brut.s : brut.y > 0) && brut.s > .3, g = sens ? { x: brut.x * L.vise / brut.s, y: brut.y * L.vise / brut.s, s: L.vise } : normal(brut, this.cal);
+    const L = this.mode === 'tuto' && this.cours[this.step], brut = o.g, type = o.w ? typeDe(project(o.w.p.x, o.w.p.y, o.w.p.z, this.aspect).x, this.main) : 'cd', sens = L && L.cal && (L.key === 'chop' ? brut.y < -CFG.bas * brut.s : brut.y > 0) && brut.s > .3, g = sens ? { x: brut.x * L.vise / brut.s, y: brut.y * L.vise / brut.s, s: L.vise } : normal(brut, this.cal, type);
     const tau0 = o.tau, tau = tau0 < -.05 ? Math.max(-.1, -.05 + (tau0 + .05) * .3) : tau0, w = o.w, haute = !!(o.w && o.w.high), derriere = tau0 > CFG.late, inc = { t: Math.max(-1, this.spinIn.t), s: this.spinIn.s }, b = { ...this.ball }, A = Math.abs(tau), { v: gv, c: gc, e: ge, t: gt } = this.gear, qt = 1.05 * this.cfg.tol * (this.mode === 'duel' ? 1 + .3 * this.heat() : 1) * (1 + (gc > 0 ? .06 : .075) * gc), side = g.s > .1 ? Math.abs(o.dx * -g.y - o.dy * g.x) / g.s / (1 + .3 * (o.wide || 0)) : 0, edge = g.s >= CFG.swipe * .75 && side > .062 * qt, q = (plat(g) && !o.cote) || g.s < CFG.swipe * .75 ? (A < .11 ? 1 : 0) : A < .025 * qt && side < .042 * qt ? 2 : A < .062 * qt * (g.y < -CFG.bas * g.s ? 1.5 * (1 + .12 * gt) : 1) ? 1 : 0;
     const rush = (this.inP || 0) > .62; let soft = false, drop = false, popped = false, p, sp, tx, d, T, clear = .05, kind, aim = null, kill = false, soin = 0, sauve = false; const s = g.s, fx = Math.max(.3, 1 + CFG.gearFx * ge); // la raquette multiplie l'effet de tous les coups
     const loin = this.loin && !(s > CFG.swipe * 1.2 && g.y > 0 && !plat(g)); this.loin = false; // tendu au maximum, mais un vrai geste part quand même : c'est une frappe
     const course = (plat(g) && !o.cote) || !!o.pose;
     if (loin || course || (s < CFG.swipe * .75 && !(s > .45 && g.y < -.75 * s))) { kind = 'block'; p = .12; sp = { t: clamp(.15 + inc.t * -.15, -.2, .3), s: 0 }; tx = clamp(o.off * 2.4, -.35, .35) + this.g() * .12; d = .86; T = .44; clear = .04; const vg = o.vers || (course && s > CFG.swipe * 1.4 ? g : null); if (vg && vg.s > CFG.swipe && Math.abs(vg.x) > .4 * vg.s) tx = vg.x / vg.s * .42 + this.g() * .06; if (loin) { soft = true; clear = .22; T = .56; } }
     else {
-      p = clamp((s - CFG.swipe * .75) / 3.2, 0, 1); const a = Math.atan2(g.x, Math.abs(g.y) + 1e-6); tx = clamp(Math.sin(a) * .92, -.62, .62); aim = course ? null : tx; // un geste à plat court après la balle, il ne vise pas
+      p = clamp((s - CFG.swipe * .75) / 3.2, 0, 1); const a = Math.atan2(g.x, Math.abs(g.y) + 1e-6) * (this.cal && this.cal.va || 1); tx = clamp(Math.sin(a) * .92, -.62, .62); aim = course ? null : tx; // un geste à plat court après la balle, il ne vise pas
      
       if (g.y < -CFG.bas * s) { // vers le bas : geste doux = amortie, geste appuyé = balle coupée longue
         kind = 'chop'; drop = s < CFG.dropS;
@@ -202,17 +204,17 @@ export class Game {
     this.tip = whyTip; this.rally++; this.stats.hits++; this.stats.rally = Math.max(this.stats.rally, this.rally); if (kind === 'chop' && !this.fault) this.stats.cut++; if (q === 2) this.stats.perfect++;
     this.last = { tx, drop, soft: kind === 'block' || (kind === 'chop' && popped) || (kind === 'drive' && p < .3 && clear > .1), kind, smash, high, q, net, aim, kill, soin, popped, sauve };
     this.planOpp(this.launch(0, b, v, sp), p + (smash ? .25 : 0) + (kind === 'drive' ? .05 * gv : 0), sp, inc);
-    if (this.mode === 'tuto') this.tutoHit(kind, g, tx, brut, tau, q);
-    this.emit('hit', { by: 0, geste: { brut, vu: g, inc, bh: b.y, tx, d, tip: whyTip, dx: o.dx, dy: o.dy }, imp: impact(o, kind === 'block'), p, sp, q, kind, smash, pos: b, tau, soft, edge, drop, popped, soin, loin, derriere, vite: (this.inP || 0) > .62 });
+    if (this.mode === 'tuto') this.tutoHit(kind, g, tx, brut, tau0, q, smash);
+    this.emit('hit', { by: 0, geste: { brut, vu: g, inc, type, bh: b.y, tx, d, tip: whyTip, dx: o.dx, dy: o.dy }, imp: impact(o, kind === 'block'), p, sp, q, kind, smash, pos: b, tau, soft, edge, drop, popped, soin, loin, derriere, vite: (this.inP || 0) > .62 });
   }
-  tutoHit(kind, g, tx, brut, tau, q) {
-    const s = TUTO[this.step]; if (!s) return; const M = this.mes; let trop = false, z = null;
-    let good = !this.fault && (s.key === 'block' || (s.key === 'chop' || s.key === 'drop' ? kind === 'chop' : kind === 'drive' && (s.key !== 'side' || Math.abs(tx) > .3)));
+  tutoHit(kind, g, tx, brut, tau, q, smash) {
+    const s = this.cours[this.step]; if (!s) return; const M = this.mes; let trop = false, z = null;
+    let good = !this.fault && (s.key === 'mur' ? kind === 'block' : s.key === 'smash' ? smash : s.key === 'block' || (s.key === 'chop' || s.key === 'drop' ? kind === 'chop' : kind === 'drive' && (s.key !== 'side' || Math.abs(tx) > .3)));
     if (s.key === 'drop') { const e = this.path.ev.find(e => e.type === 'table'); z = e && e.side < 0 ? -e.z : null; good = good && this.last.drop && z !== null && z <= ZONE; }
     if (s.cal === 'd' && good && M.c.length && brut.s > mediane(M.c) * .7) { good = false; trop = true; }
-    if (s.cal && good) M[s.cal].push(brut.s); if (kind === 'drive' && !plat(brut) && Math.abs(tau) < .1) M.tau.push(tau);
+    if (s.cal && good) M[s.cal].push(s.cal === 'a' ? Math.atan2(Math.abs(brut.x), Math.abs(brut.y) + 1e-6) : brut.s); if (kind === 'drive' && !plat(brut) && Math.abs(tau) < .1) M.tau.push(tau); if (this.atelier) this.essais.push({ kind, drop: this.last.drop, smash, q, tau: tau / this.cfg.gs * 1000, ok: good, p: g.s });
     this.try = (this.try || 0) + 1; if (good) this.ok++; this.emit('tuto', { step: this.step, ok: this.ok, good, trop, z });
-    if (this.ok >= s.n || this.try >= 7) { this.try = 0; this.step++; this.ok = 0; this.stepUp = true; const t = TUTO[this.step]; if (t && t.key === 'drop') { this.cal = reglage(M, this.cfg.gs); this.emit('regle', this.cal); } }
+    if (this.ok >= s.n || this.try >= Math.max(7, s.n + 4)) { this.try = 0; this.step++; this.ok = 0; this.stepUp = true; const t = this.cours[this.step]; if (this.atelier) { if (!t) { this.cal = atelier(this.avant, this.atelier, M, this.cfg.gs); this.emit('regle', this.cal); } } else if (t && t.key === 'drop') { this.cal = reglage(M, this.cfg.gs); this.emit('regle', this.cal); } }
   }
   // --- l'adversaire : il décide dès ma frappe s'il peut y être ---
   endPoint(who, why) {
@@ -224,7 +226,7 @@ export class Game {
     this.tNext = this.t + 1.15; this.tip = null; this.emit('point', { who, why, label, tip, fin: who === 1 && (why === 'missed' || (tip === 'flood' && (this.finCause === 'contre' || this.finCause === 'attaque'))) ? (this.finCause === 'contre' || this.finCause === 'attaque' ? this.finCause : this.fin) : null, puis: this.fin === 'smash', side: this.finSide, alt: this.finAlt, rally: this.rally, score: [...this.score] });
   }
   afterPoint() {
-    if (this.mode === 'tuto') { if (this.stepUp) { this.stepUp = false; if (this.step >= TUTO.length) { this.state = 'over'; this.emit('tutoend'); return; } this.emit('tuto', { step: this.step, ok: 0 }); } this.last = null; this.nextPoint(); return; }
+    if (this.mode === 'tuto') { if (this.stepUp) { this.stepUp = false; if (this.step >= this.cours.length) { this.state = 'over'; this.emit('tutoend', { atelier: this.atelier, essais: this.essais }); return; } this.emit('tuto', { step: this.step, ok: 0 }); } this.last = null; this.nextPoint(); return; }
     const [a, b] = this.score; if ((Math.max(a, b) >= (this.cible || CFG.target) && Math.abs(a - b) >= 2) || (this.plafond && Math.max(a, b) >= this.plafond)) { this.state = 'over'; this.emit('end', { win: a > b, score: [a, b], stats: this.stats }); return; } this.nextPoint();
   }
   isMatchPoint() { const [a, b] = this.score || [0, 0], T = (this.cible || CFG.target) - 1; return a >= T && a > b ? 0 : b >= T && b > a ? 1 : -1; }
