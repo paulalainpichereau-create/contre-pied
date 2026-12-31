@@ -1,0 +1,12 @@
+// ===== DESSINS : ce qu'une image dit mieux qu'une phrase. Traits sur une grille de 24, à la couleur du texte autour =====
+const T = {
+  trophee: 'M7 4h10v5a5 5 0 01-10 0zM7 5H3.5c0 3.5 1.5 5 4 5M17 5h3.5c0 3.5-1.5 5-4 5M12 14v4M8 20h8', tableau: 'M3 5h6v5M3 19h6v-5M9 10h5v4H9M14 12h7',
+  deux: 'M8 10a3 3 0 100-6 3 3 0 000 6zM2.5 20c0-4 2-6.5 5.5-6.5s5.5 2.5 5.5 6.5M16 10.5a2.6 2.6 0 100-5.2M17 13.8c3 .3 4.5 2.6 4.5 6.2', cible: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 16.500a4.5 4.5 0 100-9 4.5 4.5 0 000 9zM12 12h.01',
+  raquette: 'M10.5 15.500a7 7 0 115-5c-.6 2.3-2.7 4.4-5 5zM10.5 15.500l5-5M8 16l-4.5 4.5', profil: 'M12 11.500a4 4 0 100-8 4 4 0 000 8zM4.5 20.500c0-4.5 3-7 7.5-7s7.5 2.5 7.5 7',
+  bot: 'M5 9h14v10H5zM12 9V5M12 4.500h.01M9.5 13.500h.01M14.5 13.500h.01M2.5 12.500v3M21.5 12.500v3', cadenas: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 017 0v3', coche: 'M4.5 12.500l5 5 10-11', jeton: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 8v8',
+  cercle: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 14.500a2.5 2.5 0 100-5 2.5 2.5 0 000 5z', public: 'M7 11a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM17 11a2.5 2.5 0 100-5 2.5 2.5 0 000 5zM2.5 19c0-3.5 1.5-5.5 4.5-5.500s4.5 2 4.5 5.500M12.5 19c0-3.5 1.5-5.5 4.5-5.500s4.5 2 4.5 5.5', vibre: 'M8 4h8v16H8zM4.5 8.500v7M19.5 8.500v7',
+  // les gestes : un point pour la balle, une flèche pour le doigt
+  cd: 'M9 20V5M4.5 9.500L9 5l4.5 4.500M18 14h.01', rv: 'M15 20V5M10.5 9.500L15 5l4.5 4.500M6 14h.01', ef: 'M5 19L18 6M10.5 6H18v7.500M6 9h.01', li: 'M12 20V5M7 10l5-5 5 5M4 19.500c2.5 1.5 13.5 1.5 16 0', cp: 'M12 4v15M7 14l5 5 5-5M4 4.500c2.5-1.5 13.5-1.5 16 0', am: 'M12 8v6M9 11.500l3 3 3-3M4 19.500h16M12 4h.01', sm: 'M12 20V9M7 13l5-5 5 5M7 8l5-5 5 5', bl: 'M4 15h16M12 9.500h.01M12 5V3M8 6L6.5 4.500M16 6l1.5-1.5' };
+export const dessin = (n, t = 24, mot = '') => { const N = 'http://www.w3.org/2000/svg', s = document.createElementNS(N, 'svg'), p = document.createElementNS(N, 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('width', t); s.setAttribute('height', t); s.setAttribute('class', 'ico'); if (mot) { s.setAttribute('role', 'img'); s.setAttribute('aria-label', mot); } else s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', T[n]); s.append(p); return s; };
+export const bot = () => dessin('bot', 18, 'bot'); // un bot est toujours signalé, par ce dessin
+document.querySelectorAll('[data-i]').forEach(e => e.prepend(dessin(e.dataset.i, 26)));

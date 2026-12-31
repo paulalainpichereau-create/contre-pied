@@ -210,3 +210,17 @@ html[data-forme] .cta:not(:disabled),html[data-forme] #tabs button[aria-pressed=
 /* choix de l'arène à l'accueil : la salle change derrière */
 #sal{display:flex;align-items:center;gap:8px;margin-bottom:8px}#sal[hidden]{display:none}#sal p{flex:1;margin:0;text-align:center;font:600 15px/1.15 BC,sans-serif;color:#fff}#sal b{display:block;font-weight:700;font-size:21px}
 #sal button{width:52px;height:48px;padding:0;border:0;border-radius:var(--ray);background:#16181dcc;display:grid;place-items:center;cursor:pointer}#sal button::before{content:"";width:11px;height:11px;border:solid #fff;border-width:0 0 3px 3px;transform:translateX(3px) rotate(45deg)}#sal button:last-child::before{transform:translateX(-3px) rotate(-135deg)}
+
+/* moins de mots : des dessins, des chiffres et des couleurs */
+.ico{fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-3px}.ico path[d*="h.01"]{stroke-width:2.6}
+#home .two .sec{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:64px;font-size:16px;line-height:1.1}#who.vide #nm,#nk:empty{display:none}
+@media (max-height:700px){#home .two .sec{min-height:56px}}
+#sal b{font-size:22px}#gear header p{display:flex;align-items:center;gap:6px;color:var(--gold)}#parts em{display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}#parts .on em{color:var(--gold)}#parts button{min-height:60px;align-content:center}#parts .non{animation:non .3s}@keyframes non{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.tri{display:flex;gap:8px;margin-top:8px}.tri .sec{flex:1;margin:0;display:grid;place-items:center;min-height:56px;position:relative}.tri .sec[hidden]{display:none}.tri [aria-pressed=false]{color:#8b919c}.tri [aria-pressed=false]::after{content:"";position:absolute;width:38px;height:3px;border-radius:2px;background:#ff8f78;transform:rotate(-45deg)}.pan .sc:empty{display:none}#pause h2{margin-bottom:14px}
+.car{grid-template-columns:26px 100px 1fr 40px;min-height:54px}.car .ico{color:#fff}.lig .ico,.tjo .ico,#tc .duel .ico{margin-left:7px;color:var(--dim)}
+#tc .ser{color:var(--dim);font-size:19px}.ser b{color:#8fd070}.pl{color:#8fd070!important}.mo{color:#ff8f78!important}#tc .tce.pl,#tc .tce.mo{font-size:26px;font-weight:700}
+#tc .enj{display:flex;justify-content:center;gap:26px;font-size:26px;font-weight:700;margin-top:12px}#tc .enj span:first-child{color:#8fd070}#tc .enj span:last-child{color:#ff8f78}
+.che{display:flex;justify-content:center;gap:14px;padding:90px 0}.che i{width:18px;height:18px;border-radius:50%;background:var(--gold);animation:che .9s infinite alternate ease-in-out}.che i:nth-child(2){animation-delay:.2s}.che i:nth-child(3){animation-delay:.4s}@keyframes che{to{transform:translateY(-22px)}}@media (prefers-reduced-motion:reduce){.che i{animation-name:pale}@keyframes pale{to{opacity:.3}}}
+.vid{padding:34px 10px}.vid svg{width:100%;display:block}.tl em{font-size:30px;line-height:1}#hint small{letter-spacing:4px}#tc .tdu input{width:auto}
+#who.vide{min-height:14px}#tc .tdu input+.sec{margin:0}
+#tc .duel{padding:70px 0}#tc .duel .ico{margin:0 6px 0 0}#tc .duel>p:first-child{font-size:26px;font-weight:700}#rev .rf p{font-size:22px;margin:10px 0 4px}#rev .rm{margin-top:22px}#rev .rp{margin-top:6px}#rev .rl{margin-top:18px}#rev .ro .ico{color:var(--gold);width:20px;align-self:center}
