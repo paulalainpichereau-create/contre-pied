@@ -12,7 +12,7 @@ import { burst, raquetteTournoi } from '../render/effets.js';
 import { net } from '../render/scene.js';
 import { joie } from '../render/foule.js';
 import { G } from '../ui/partie.js';
-import { txt, msg, hint, quick, raz, scoreUI, setsUI } from '../ui/messages.js';
+import { txt, msg, hint, raz, scoreUI, setsUI } from '../ui/messages.js';
 import { show, decor, home } from '../ui/menus.js';
 const de = n => (/^[aeiouyhàâéèêëîïôùû]/i.test(n) ? 'd’' : 'de ') + n;
 const RETARD = 2200, REPOS = { x: .12, y: 1.02, z: 1.55 }, PQ = { 'manquée': 'balle hors de portée', filet: 'dans le filet', longue: 'trop longue', courte: 'trop courte', 'à côté': 'à côté', service: 'Service raté' }, app = $('#app');
@@ -30,7 +30,7 @@ export function direct(relie, { fini, perdu, infos = [], enjeu = '' }) { // reli
   const suivant = () => { for (const e of buf) { if (e.k === 's') return e; if (e.k === 'score') return null; } return null; };
   function frappe(e, muet) { const p = v3(e.p), v = v3(e.v), P = chez(e.de, p), V = chez(e.de, v), sp = { t: e.sp[0], s: e.de === cote ? e.sp[1] : -e.sp[1] }; if (e.sv) { if (pour >= 0 && pour !== cote) { cote = pour; noms2(); peint(); hint('Tu passes du côté ' + de(noms[cote])); E.hintT = 2.6; if (barre) recoit({ ...barre, ola: [0, 0] }); return frappe(e, muet); } G.rally = 0; } // on change de côté au service, jamais en plein échange
     coup = { e, tf: 0 }; G.path = simulate(P, V, sp); G.spinIn = sp; G.by = e.de === cote ? 0 : 1; G.state = 'rally'; G.t = 0; G.ei = 0; G.rally = Math.max(G.rally + 1, e.r | 0); G.last = { smash: !!e.sm }; G.ball = { ...P }; vise();
-    if (muet) return; SFX.hit(e.pw * (G.by ? .7 : 1), sp.t < -.3); if (G.by) { E.foe.swing(0, P, 'top'); E.foe.sw.rel = 1; } if (e.sm) { quick('Smash !', '#ffd23f', P); E.shake = .03; burst(P, 16, 1.4); joie(.5, 1); } if (G.rally >= 4) { const r = $('#ral'); r.innerHTML = '<b>' + G.rally + '</b> frappes'; r.classList.add('on'); if (G.rally === 14) { SFX.ooh(.6); joie(.3, 2); } } }
+    if (muet) return; SFX.hit(e.pw * (G.by ? .7 : 1), sp.t < -.3); if (G.by) { E.foe.swing(0, P, 'top'); E.foe.sw.rel = 1; } if (e.sm) { E.shake = .03; burst(P, 16, 1.4); joie(.5, 1); } if (G.rally === 14) { SFX.souffle(1.3); joie(.3, 2); } }
   function vise() { const n = suivant(); if (!n || !coup || coup.tf) return; const c = chez(n.de, v3(n.p)), P = G.path; let best = 9, bt = 0; for (let x = .1; x < 2.6; x += .01) { const q = P.at(x), d = Math.hypot(q.x - c.x, q.y - c.y, q.z - c.z); if (d < best) { best = d; bt = x; } } coup.tf = bt; coup.fin = n.q; coup.ecart = (q => ({ x: c.x - q.x, y: c.y - q.y, z: c.z - q.z }))(P.at(bt)); coup.par = n.de; coup.c = c; } // instant exact où l'autre la touche
   function score(m, muet) { const g = m.gagnant, n0 = [...pts]; pts = [...m.points]; sets = [...m.sets]; serveur = m.serveur == null ? serveur : m.serveur; if (m.etape !== 'point') { passes = m.passes; pause = true; pts = [...m.passes[m.passes.length - 1]]; } if (G.state !== 'point') { G.state = 'point'; G.t0 = G.t; } $('#ral').classList.remove('on'); coup = coup && { ...coup, tf: 0 }; const id = ++gen, apres = (d, f) => setTimeout(() => { if (!clos && id === gen) f(); }, d);
     noms2(); if (muet) return; const e = $('#s' + (g === cote ? 0 : 1)); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); E.foe.mood = g === cote ? -1 : 1; const v = .7 + Math.min(.6, G.rally * .03), ami = pour < 0 || g === pour; ami ? SFX.crowd(v) : SFX.ooh(.8); joie(ami ? Math.min(1, v) : .25, 1.4);
