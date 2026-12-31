@@ -10,7 +10,8 @@ import { E } from './etat.js';
 import { audio, SFX } from './audio.js';
 import { home, show, startTuto, rondUI } from './menus.js';
 import { el, b, P, T3, cadre } from './tournoi.js';
-import { dessin } from './icones.js';
+import { dessin, bot } from './icones.js';
+import { drapeau, pays } from './pays.js';
 const car = () => sv.car = sv.car || {}, moi = () => ({ id: sv.moi.id, cle: sv.moi.cle }), phrase = s => s[0].toUpperCase() + s.slice(1);
 let F = null, mot = '', arme = '', vu = 0;
 // ----- mesure : chaque frappe jouée nourrit une ou deux caractéristiques
@@ -47,7 +48,7 @@ export function finAtelier(t, S) { // bilan
   const bon = S.filter(e => e.ok).length, avant = note(car()[t], t); for (const e of S) ajoute(car(), t, { ok: e.ok, q: e.q, tau: (e.tau || 0) - (sv.cal && (sv.cal[t] || sv.cal).ms || 0), p: e.p }); save(); track('atelier', { t, bon, sur: S.length }); synchro(); const ap = note(car()[t], t), i = TYPES.indexOf(t), suite = TYPES[(i + 1) % TYPES.length];
   setTimeout(() => { if (E.scr !== 'play') return; SFX.crowd(.5); show('tn'); E.retour = entrainement; cadre(ATELIERS[t].nom, [el('div', { className: 'tga' }, el('b', {}, `${bon}/${S.length}`)), rangee(car(), t), avant !== null && ap !== null && ap !== avant ? P(`${ap > avant ? '+' : '−'}${Math.abs(ap - avant)}`, 'tce ' + (ap > avant ? 'pl' : 'mo')) : null], [b('cta', `Suivant : ${ATELIERS[suite].nom.toLowerCase()}`, () => lance(suite)), b('sec', 'Refaire', () => lance(t))]); }, 1500); }
 // ----- la fiche d'un autre joueur, depuis le classement
-export async function voirFiche(x, retour) { E.retour = retour; const n = ++vu; if (x.robot) { const S = STYLES[x.style]; return cadre(x.nom, [carte1(x), S && [el('p', { className: 'sty' }, dessin('bot', 24, 'bot'), ' ', phrase(S.mot)), P(S.conseil)]]); }
+export async function voirFiche(x, retour) { E.retour = retour; const n = ++vu; if (x.robot) return cadre(x.nom, [carte1(x), el('p', { className: 'sty' }, drapeau(x.nom, 36), ' ', pays(x.nom), bot())]);
   cadre(x.nom, [P('Chargement…')]); const r = await appelle('/fiche/' + x.pub); if (n !== vu || E.scr !== 'tn') return; if (r.erreur) return cadre(x.nom, [P(phrase(r.erreur) + '.')]); cadre(r.nom, [carte(r), courbe(r.courbe), jeu(r.car), P(r.main === 'g' ? 'Gaucher' : 'Droitier'), TYPES.map(t => rangee(r.car, t))]); }
 const carte1 = x => el('div', { className: 'lco' }, el('b', {}, String(x.cote)), el('div', {}, P(`${x.rang}${x.rang > 1 ? 'e' : 'er'} du classement`)));
 $('#pf').onclick = profil; $('#tu').onclick = () => sv.tuto ? entrainement() : startTuto();

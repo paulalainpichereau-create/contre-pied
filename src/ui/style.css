@@ -224,3 +224,4 @@ html[data-forme] .cta:not(:disabled),html[data-forme] #tabs button[aria-pressed=
 .vid{padding:34px 10px}.vid svg{width:100%;display:block}.tl em{font-size:30px;line-height:1}#hint small{letter-spacing:4px}#tc .tdu input{width:auto}
 #who.vide{min-height:14px}#tc .tdu input+.sec{margin:0}
 #tc .duel{padding:70px 0}#tc .duel .ico{margin:0 6px 0 0}#tc .duel>p:first-child{font-size:26px;font-weight:700}#rev .rf p{font-size:22px;margin:10px 0 4px}#rev .rm{margin-top:22px}#rev .rp{margin-top:6px}#rev .rl{margin-top:18px}#rev .ro .ico{color:var(--gold);width:20px;align-self:center}
+.dra{display:inline-block;flex:none!important;line-height:0;vertical-align:-2px;border-radius:3px;overflow:hidden;box-shadow:0 0 0 1px #0006}.dra svg{display:block;width:100%}.tjo .dra{margin-right:9px}#tc .sty{display:flex;align-items:center;gap:10px}#tc .duel p .dra,#tc .tad p .dra{margin-right:10px;vertical-align:-6px}

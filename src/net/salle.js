@@ -14,7 +14,7 @@ import { txt, msg, hint, raz, scoreUI, setsUI } from '../ui/messages.js';
 import { show, decor } from '../ui/menus.js';
 import { tireArene } from '../ui/habillage.js';
 import { joie } from '../render/foule.js';
-export function salle(relieA, { nom, fini, etat, cote, style, titre }) { // relieA() ouvre la liaison : le serveur, ou la table du téléphone
+export function salle(relieA, { nom, fini, etat, cote, titre }) { // relieA() ouvre la liaison : le serveur, ou la table du téléphone
   let ws = null, place = -1, sets = [0, 0], passes = [], regles = { sets: 1 }, joue = false, clos = false, essais = 0, rAt = 0, dernier = null, bat = 0, soutien = 0; const moi = a => a[place], lui = a => a[1 - place], mesSets = fini => setsUI({ but: regles.sets, sets: [moi(sets), lui(sets)], passes: passes.map(p => [moi(p), lui(p)]), fini });
   const dit = o => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
   const S = duo.salle = { envoie: dit, tic(now) { if (!joue || now - rAt < 85) return; rAt = now; const u = unproject(G.r.x, G.r.y, 1.55, G.aspect); dit({ k: 'r', x: Math.round(u.x * 100) / 100, y: Math.round(u.y * 100) / 100 }); if (E.scr === 'play' && G.waiting(performance.now())) { hint('En attente de ' + duo.name + '…'); E.hintT = .4; } }, fin() { }, quitte() { clos = true; clearInterval(bat); duo.salle = null; joue = false; try { ws && ws.close(); } catch (e) { } } }; E.quitte = S.quitte;
