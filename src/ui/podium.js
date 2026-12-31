@@ -1,7 +1,7 @@
 // ===== CÉRÉMONIE : troisièmes, deuxième, vainqueur, puis une image à garder ou à envoyer =====
 import { monte, anime, range, saute, temps, image, T } from '../render/podium.js';
 import { couleurDe } from '../render/raquettes.js';
-import { joie } from '../render/foule.js';
+import { joie, cadence } from '../render/foule.js';
 import { $, COLORS, eq } from './sauvegarde.js';
 import { E } from './etat.js';
 import { audio, SFX, buzz, tone } from './audio.js';
@@ -10,7 +10,7 @@ import { show } from './menus.js';
 import { pourPodium } from './habillage.js';
 let P = null, suite = null, h = null, fichier = null;
 export function classement(v) { const n = v.tours.length, F = v.tours[n - 1].matchs[0], perd = m => m.gagne ? m[m.gagne === 'a' ? 'b' : 'a'] : null, D = n > 1 ? v.tours[n - 2].matchs.map(perd).filter(Boolean) : []; return { premier: v.gagnant, deuxieme: perd(F), troisiemes: D }; } // pas de petite finale : deux troisièmes, comme en tennis de table
-export function podium(v, apres, auto = 0) { audio(); suite = apres; h = pourPodium(); const c = classement(v), pris = [], j = nom => { const k = nom === v.moi ? (COLORS[eq().col] || COLORS[0])[0] : couleurDe(nom, pris); pris.push(k); return { nom, c: h.raquette || k }; }; P = { v, c, dit: 0, auto }; fichier = null; show('pod'); monte({ premier: j(c.premier), deuxieme: c.deuxieme && j(c.deuxieme), troisiemes: c.troisiemes.map(j), h }); if (E.foe) E.foe.root.visible = false; $('#pod').classList.remove('la'); txt($('#pok'), v.habillage ? v.habillage.nom : 'Tournoi'); txt($('#pod h2'), ''); txt($('#pon'), ''); for (const b of ['#po1', '#po2']) $(b).hidden = true; if (!c.troisiemes.length) P.dit = c.deuxieme ? 1 : 2; SFX.rythme(8, .42); }
+export function podium(v, apres, auto = 0) { audio(); suite = apres; h = pourPodium(); const c = classement(v), pris = [], j = nom => { const k = nom === v.moi ? (COLORS[eq().col] || COLORS[0])[0] : couleurDe(nom, pris); pris.push(k); return { nom, c: h.raquette || k }; }; P = { v, c, dit: 0, auto }; fichier = null; show('pod'); monte({ premier: j(c.premier), deuxieme: c.deuxieme && j(c.deuxieme), troisiemes: c.troisiemes.map(j), h }); if (E.foe) E.foe.root.visible = false; $('#pod').classList.remove('la'); txt($('#pok'), v.habillage ? v.habillage.nom : 'Tournoi'); txt($('#pod h2'), ''); txt($('#pon'), ''); for (const b of ['#po1', '#po2']) $(b).hidden = true; if (!c.troisiemes.length) P.dit = c.deuxieme ? 1 : 2; SFX.rythme(8, .42), cadence(8); }
 export function ticPodium(dt, now) { if (E.scr !== 'pod' || !P) return; const r = anime(dt, now); if (!r) return; const { c, v } = P, passe = a => r[1] >= a, fanfare = L => L.forEach(([f, a, d]) => tone(f, .16, d, a, 'triangle'));
   if (P.dit === 0 && passe(T.trois)) { P.dit = 1; txt($('#pok'), c.troisiemes.length > 1 ? 'Troisièmes' : 'Troisième'); txt($('#pod h2'), c.troisiemes.join(' et ')); SFX.crowd(.5); joie(.35, 1.4); fanfare([[392, 0, .4]]); }
   if (P.dit === 1 && passe(T.deux)) { P.dit = 2; txt($('#pok'), 'Deuxième'); txt($('#pod h2'), c.deuxieme); SFX.crowd(.7); joie(.55, 1.5); fanfare([[494, 0, .4]]); }

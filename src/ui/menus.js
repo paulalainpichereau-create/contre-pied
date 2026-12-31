@@ -5,7 +5,7 @@ import { E } from './etat.js';
 import { AC, master, audio, tone, SFX, buzz, VIBRE, publicSon } from './audio.js';
 import { joie } from '../render/foule.js';
 import { rimB } from '../render/scene.js';
-import { peins, motFin } from './habillage.js';
+import { peins, motFin, tireArene } from './habillage.js';
 import { Robot } from '../render/raquettes.js';
 import { hero, buildMine } from '../render/effets.js';
 import { G, foeName, nouvelleGraine } from './partie.js';
@@ -28,7 +28,7 @@ function gear() { if (tab === 'col' && $('#tabs [data-t=col]').hidden) tab = 'bo
     b.onclick = () => { if (!ok) { if (!can) { r.textContent = p.price ? `Il manque ${p.price - (sv.pcs | 0)}` : 'À gagner'; return; } sv.pcs -= p.price; (sv.own = sv.own || []).push(p.key || p.id); SFX.ok(); } audio(); e[tab] = p.id; save(); buildMine(); track('raquette', { ...e }); tone(620, .12, .08, 0, 'triangle'); gear(); }; L.append(b); }); }
 export function home() { G.state = 'idle'; if (E.quitte) { const q = E.quitte; E.quitte = null; q(); } if (E.tm && E.scr !== 'tn') { const f = E.tm; E.tm = null; if (f.sortie) return f.sortie(); } if (duo.on) duoLeave(); G.mode = 'match'; show('home'); const o = OPPS[E.sel]; if (!E.foe || E.foe.o !== o) setFoe(E.sel); E.foe.mood = 0; E.foe.sw = null; G.opp.x = 0; G.opp.z = -1.85; G.cfg = OPPS[E.sel]; decor(); const f = sv.fi, neuf = !sv.tuto && !f; txt($('#nm'), f ? String(f.cote) : 'Match classé'); txt($('#nk'), f ? `Ta cote${f.rang ? `, ${f.rang}${f.rang > 1 ? 'e' : 'er'} sur ${f.total}` : ''}` : 'Deux sets gagnants'); txt($('#tip'), neuf ? 'Première fois ? L’entraînement montre les gestes et se règle à ta main.' : 'Un adversaire de ton niveau, tout de suite.'); $('#tu').classList.toggle('cue', neuf || !sv.cal); save(); }
 export function decor() { peins(false); rimB.color.set('#ffb27a'); }
-function prep(i) { audio(); setsUI(null); decor(); $('#q').classList.remove('in'); for (const e of ['#s0', '#s1']) $(e).classList.remove('pop'); E.sel = i; if (!E.foe || E.foe.o !== OPPS[i]) setFoe(i); show('play'); E.t0 = performance.now(); hint(''); $('#msg').classList.remove('in'); $('#ral').classList.remove('on'); txt($('#on'), OPPS[i].name); $('#hud').classList.remove('tu'); }
+function prep(i) { audio(); setsUI(null); tireArene(); decor(); $('#q').classList.remove('in'); for (const e of ['#s0', '#s1']) $(e).classList.remove('pop'); E.sel = i; if (!E.foe || E.foe.o !== OPPS[i]) setFoe(i); show('play'); E.t0 = performance.now(); hint(''); $('#msg').classList.remove('in'); $('#ral').classList.remove('on'); txt($('#on'), OPPS[i].name); $('#hud').classList.remove('tu'); }
 export function startMatch(i) { raz(); G.plafond = G.cible = 0; G.cal = sv.cal || null; G.main = sv.main || 'd'; G.gear = gearSum(eq()); prep(i); sv.first = 1 - (sv.first | 0); nouvelleGraine(); G.start(i, sv.first ? 1 : 0, 0); scoreUI(); track('debut', { o: OPPS[i].id }); }
 export function startTuto(id = null) { E.tm = null; prep(E.sel); if (E.foe) E.foe.dispose(); E.foe = new Robot(); $('#hud').classList.add('tu'); G.plafond = G.cible = 0; G.gear = gearSum(eq()); nouvelleGraine(); G.cal = sv.cal || null; G.main = sv.main || 'd'; G.startTuto(typeof id === 'string' ? id : null); }
 export function endScreen(d) { E.tm && E.tm.fin ? E.tm.fin(d) : home(); } // seuls les matchs de la démonstration de tournoi passent par ici

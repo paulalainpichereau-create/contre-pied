@@ -1,10 +1,11 @@
 // ===== HABILLAGE D'UN TOURNOI : nom, logo, mot d'accueil et couleurs choisis par l'organisateur =====
 // Les réglages passent par la même fonction de contrôle que le serveur. Rien ici ne touche au jeu : ni la balle, ni les effets, ni les repères de frappe.
 import { habillage as controle } from '../../serveur/classement.js';
-import { floor, habilleSalle } from '../render/scene.js';
+import { floor, habilleSalle, SALLES } from '../render/scene.js';
 import { raquetteTournoi } from '../render/effets.js';
 import { couleurFoule } from '../render/foule.js';
-import { $ } from './sauvegarde.js';
+import { acoustique } from './audio.js';
+import { $, sv, save } from './sauvegarde.js';
 import { E } from './etat.js';
 import { txt } from './messages.js';
 import { home, show, decor } from './menus.js';
@@ -17,10 +18,14 @@ let retour = null, H = null, img = null, imgs = [], plaque = false, onglet = 'ma
 const lire = () => { try { return JSON.parse(localStorage.getItem(CLE) || 'null'); } catch (e) { return null; } }, garder = () => { if (retour) return true; try { H ? localStorage.setItem(CLE, JSON.stringify(H)) : localStorage.removeItem(CLE); return true; } catch (e) { return false; } };
 const charge = src => new Promise((ok, ko) => { const i = new Image(); i.onload = () => ok(i); i.onerror = ko; i.src = src; });
 const toile = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, w); c.height = Math.max(1, h); return [c, c.getContext('2d', { willReadFrequently: true })]; };
+// l'arène choisie par le joueur : elle ne change que ce qu'il voit et entend, jamais la balle. Un tournoi impose la sienne
+const TOUTES = [...Object.keys(SALLES), 'hasard']; let tiree = 'gymnase'; const choisie = () => TOUTES.includes(sv.arene) ? sv.arene : 'gymnase', arene = () => choisie() === 'hasard' ? tiree : choisie();
+export function tireArene() { if (choisie() !== 'hasard') return; const L = Object.keys(SALLES).filter(k => k !== tiree); tiree = L[Math.random() * L.length | 0]; }
+const passe = d => { sv.arene = TOUTES[(TOUTES.indexOf(choisie()) + d + TOUTES.length) % TOUTES.length]; tireArene(); save(); decor(); }; $('#sal').children[0].onclick = () => passe(-1); $('#sal').children[2].onclick = () => passe(1);
 export function peins(or) { // appelé par decor() à chaque changement d'écran
   const s = document.documentElement.style, h = H && lisible(H); s.setProperty('--red', h ? h.sol : or ? '#1d4f86' : '#b23a22'); s.setProperty('--mur', h ? h.table : '#1f6f86'); s.setProperty('--gold', h ? h.accent : '#ffd23f'); s.setProperty('--btn', h ? h.bouton : '#ffd23f'); s.setProperty('--btx', h ? h.texte : '#16181d'); s.setProperty('--lis', lisere(h ? h.accent : '#ffd23f'));
-  floor.material.color.set(h ? eteint(h.sol, .57) : or ? '#163c6b' : '#8a2413'); habilleSalle(h && { ...h, table3d: eteint(h.table, .43), img, imgs, fam: FAM[h.police], cleImg: [h.logo, ...h.partenaires].map(v => v ? v.length + v.slice(-32) : '').join() });
-  couleurFoule(h ? h.accent : or ? '#ffcf6b' : '#ffd23f', { arene: '#07080b', club: '#1a110c' }[h && h.salle] || '#16181d'); raquetteTournoi(h && h.raquette); $('#tabs [data-t=col]').hidden = !!(h && h.raquette); $('#tabs').style.gridTemplateColumns = h && h.raquette ? '1fr 1.3fr 1fr' : ''; s.setProperty('--titre', h ? FAM[h.police] : 'BS'); s.setProperty('--kn', h ? KN[h.police] : 1); s.setProperty('--kb', h ? 1 + (KN[h.police] - 1) * .5 : 1); s.setProperty('--ray', h ? RAY[h.forme] : '6px'); h ? document.documentElement.dataset.forme = h.forme : delete document.documentElement.dataset.forme;
+  const id = h ? h.salle : arene(), sl = SALLES[id] || SALLES.gymnase; floor.material.color.set(h ? eteint(h.sol, .57) : sl.sol); acoustique(sl.son); $('#sal').hidden = !!h; txt($('#sal b'), choisie() === 'hasard' ? 'Au hasard' : SALLES[choisie()].nom); habilleSalle(h && { ...h, table3d: eteint(h.table, .43), img, imgs, fam: FAM[h.police], cleImg: [h.logo, ...h.partenaires].map(v => v ? v.length + v.slice(-32) : '').join() }, id);
+  couleurFoule(h ? h.accent : '#ffd23f', sl); raquetteTournoi(h && h.raquette); $('#tabs [data-t=col]').hidden = !!(h && h.raquette); $('#tabs').style.gridTemplateColumns = h && h.raquette ? '1fr 1.3fr 1fr' : ''; s.setProperty('--titre', h ? FAM[h.police] : 'BS'); s.setProperty('--kn', h ? KN[h.police] : 1); s.setProperty('--kb', h ? 1 + (KN[h.police] - 1) * .5 : 1); s.setProperty('--ray', h ? RAY[h.forme] : '6px'); h ? document.documentElement.dataset.forme = h.forme : delete document.documentElement.dataset.forme;
   { const z = $('#fp'); z.textContent = ''; if (h) for (const v of h.partenaires) { const i = new Image(); i.alt = 'Partenaire'; i.src = v; z.append(i); } }
   const t = $('#logo'); $('#home').classList.toggle('hab', !!h); t.textContent = h ? h.nom : 'Sidespin'; if (h) { const p = document.createElement('small'); p.textContent = 'sur Sidespin'; t.append(p); t.style.setProperty('--ht', h.nom.length > 26 ? '30px' : h.nom.length > 14 ? '38px' : '50px'); }
   for (const i of [$('#lg'), $('#fm img')]) { i.hidden = !(h && img); if (h && img) { i.src = h.logo; i.classList.toggle('pl', plaque); } } $('#mot').hidden = !(h && h.message); txt($('#mot'), h ? h.message : ''); $('#fm').hidden = !h; txt($('#fm p'), h ? h.nom : '');
