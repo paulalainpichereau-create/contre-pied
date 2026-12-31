@@ -22,7 +22,7 @@ export class Duel extends Game {
   planOpp(w, pw, sp) { if (this.mode !== 'duel') return super.planOpp(w, pw, sp, null);
     const P = this.path.P, D = CFG.DT, b = this.launched, sm = !this.isServe && this.last && this.last.smash; this.plan = null; this.oppGoal = null; this.wrong = !!w && Math.abs(w.p.x + this.remote.x * 1) > .75;
     this.msg({ k: 's', p: [b.p.x, b.p.y, b.p.z].map(r4), v: [b.v.x, b.v.y, b.v.z].map(r4), sp: [r4(sp.t), r4(sp.s)], sv: this.isServe ? 1 : 0, f: this.fault ? [r4(this.fault.t), this.fault.why] : 0, pw: r4(Math.min(1, pw)), sm: sm ? 1 : 0, dt: Math.round(this.now - (this.tRecv || this.now)), r: this.rally });
-    this.tSent = this.now; this.goal = w ? { tc: w.tc, ...this.pace(this.path, w, sm, pw, this.robot ? null : project(-this.remote.x, 1, CFG.zc, 2.16).x) } : null; }
+    this.tSent = this.now; this.goal = w ? { tc: w.tc, p: w.p, ...this.pace(this.path, w, sm, pw, this.robot ? null : project(-this.remote.x, 1, CFG.zc, 2.16).x) } : null; }
   launch(by, p, v, sp) {
     if (by === 0 && this.mode === 'duel') for (let i = 0; i < 4; i++) { // jamais au ras de l'écran de l'autre
       const pa = simulate(p, v, sp, 1.9), e = pa.ev.filter(e => e.type === 'table' && e.side < 0)[0]; if (!e || Math.abs(e.x) > TB.W) break; const t = firstZ(pa, CFG.zc, -1, e.t); if (t > 1.9) break; const x = pa.at(t).x; if (Math.abs(x) <= .7) break; v = { ...v, x: v.x - Math.sign(x) * (Math.abs(x) - .66) / t }; }
@@ -30,27 +30,33 @@ export class Duel extends Game {
   rate() { if (this.mode === 'duel' && this.state === 'point' && this.by === 0) return this.kVol || 1; // le point est fini, la balle continue du même pas
     if (this.mode !== 'duel' || this.state !== 'rally' || !this.path) return 1; const heat = 1 + .3 * this.heat(); if (this.by === 1) return (this.inK || 1) * heat;
     const g = this.goal; if (!g || this.fault) return 1; // la balle garde sa vitesse et file derrière l'adversaire : un coup gagnant ne ralentit pas. Elle ne s'arrête que si la réponse tarde vraiment (réseau)
-    return (this.kVol = heat * g.real / (g.real / g.k + this.rtt / 1000 + CFG.tReponse)) * clamp(1 - (this.t - g.tc - .5) / .3, 0, 1); }
+    return (this.kVol = heat * g.real / (g.real / g.k + this.rtt / 1000 + CFG.tReponse)) * (g.vite ? 1.7 : 1) * clamp(1 - (this.t - g.tc - .5) / .3, 0, 1); }
   avance(dt, ms) { if (this.mode !== 'voir') return super.avance(dt, ms); if (this.joueur) this.joueur(dt, ms); } // spectateur : le match est déjà joué, on l'affiche
   update(dt, ms) { this.now = ms; if (this.mode === 'duel') this.pump(ms); super.update(dt, ms); }
   hear(m) { if (m && typeof m === 'object' && m.n > this.seen && (!this.rx || m.n > this.rx.n)) this.rx = m; }
+  // sa réponse arrive souvent un instant avant que la balle affichée n'atteigne sa raquette : on laisse la balle finir sa course, un peu plus vite, et le contact se fait au bon endroit. Au plus 150 ms
+  approche(m, ms) {
+    if (m.k !== 's' || m.sv || this.by !== 0 || this.state !== 'rally' || this.fault || !this.goal || (this.cal && this.cal.brut) || !Array.isArray(m.p) || num(m.pt, 0, 200) !== this.pt) return false;
+    if (m.q === undefined) { m.q = ms; const p = { x: -num(m.p[0], -2, 2), y: num(m.p[1], .02, 2.6), z: -num(m.p[2], -.2, 3.4) }, tc = firstZ(this.path, -p.z, -1, this.t); m.tc = p.z < this.ball.z - .04 && tc < this.goal.tc + .15 ? tc : 0; if (m.tc) this.goal = { ...this.goal, tc, p, vite: true }; }
+    return this.t < m.tc - .004 && ms - m.q < 150; }
   pump(ms) {
-    const m = this.rx; if (!m || this.pend || this.state === 'over') return; this.rx = null; this.seen = m.n;
+    const m = this.rx; if (!m || this.pend || this.state === 'over' || this.approche(m, ms)) return; this.rx = null; this.seen = m.n;
     const pt = num(m.pt, 0, 200) | 0; if (pt < this.pt) return;
     if (pt > this.pt) { const sc = Array.isArray(m.sc) ? m.sc : [0, 0]; this.score = [num(sc[1], 0, 99) | 0, num(sc[0], 0, 99) | 0]; this.nextPoint(); } else if (this.state === 'point') this.nextPoint();
     if (m.k === 'm') { if (this.state === 'rally' && this.by === 0) { this.t = Math.max(this.t, this.goal ? this.goal.tc : 0); super.endPoint(0, 'winner'); } return; }
     if (m.k === 'o') { if (this.state === 'rally') super.endPoint(1, 'long'); return; }
     if (m.k !== 's') return;
-    if (this.tSent && !m.sv) { const x = ms - this.tSent - num(m.dt, 0, 9000); if (x > 0 && x < 3000) this.rtt = clamp(this.rtt * .7 + x * .3, 20, 900); }
+    if (this.tSent && !m.sv) { const x = (m.q || ms) - this.tSent - num(m.dt, 0, 9000); if (x > 0 && x < 3000) this.rtt = clamp(this.rtt * .7 + x * .3, 20, 900); }
     const a = m.p || [], v = m.v || [], q = m.sp || [], p = { x: -num(a[0], -2, 2), y: num(a[1], .02, 2.6), z: -num(a[2], -.2, 3.4) }, prev = { ...this.ball };
     this.rally = num(m.r, 1, 999) | 0; this.isServe = !!m.sv; const sp = { t: num(q[0], -2, 2), s: -num(q[1], -2, 2) };
-    const w = this.launch(1, p, { x: -num(v[0], -20, 20), y: num(v[1], -12, 12), z: -num(v[2], -25, 5) }, sp); this.isServe = false; this.tRecv = ms; this.recuSm = !!m.sm; this.recuAm = !m.sv && !m.sm && sp.t < -.6 && num(m.pw, 0, 1) < .16; this.inP = m.sm ? 1 : Math.min(1, num(m.pw, 0, 1) + .25 * this.heat()); this.inK = 1; this.stats.rally = Math.max(this.stats.rally, this.rally);
+    const w = this.launch(1, p, { x: -num(v[0], -20, 20), y: num(v[1], -12, 12), z: -num(v[2], -25, 5) }, sp); this.isServe = false; this.tRecv = m.q || ms; this.recuSm = !!m.sm; this.recuAm = !m.sv && !m.sm && sp.t < -.6 && num(m.pw, 0, 1) < .16; this.inP = m.sm ? 1 : Math.min(1, num(m.pw, 0, 1) + .25 * this.heat()); this.inK = 1; this.stats.rally = Math.max(this.stats.rally, this.rally);
     if (m.f) { this.fault = { t: num(m.f[0], .05, 3), why: String(m.f[1]).slice(0, 8) }; this.wait = null; } else if (w) { this.fault = null; this.wait = w; w.high = w.p.y >= 1.07 && !m.sv; this.inK = this.pace(this.path, w, !!m.sm, num(m.pw, 0, 1), this.cal && this.cal.brut ? null : this.r.x).k; } else { this.msg({ k: 'o' }); }
     this.tail = prev.y > 0 && Math.hypot(prev.x - p.x, prev.z - p.z) < 1.6 ? { x: prev.x - p.x, y: prev.y - p.y, z: prev.z - p.z } : null;
     this.emit('hit', { by: 1, p: num(m.pw, 0, 1), sp, smash: !!m.sm, serve: !!m.sv, pos: p, duel: true });
   }
   endPoint(who, why) { if (this.mode === 'duel' && who === 1 && this.by === 1 && this.fault && this.fault.mine) this.msg({ k: 'm' }); super.endPoint(who, why); }
-  tick(dt, ...a) { super.tick(dt, ...a); if (this.mode === 'duel' && this.by === 1 && this.tail && this.state === 'rally' && this.t < .16) { const k = (1 - this.t / .16) ** 2; this.ball.x += this.tail.x * k; this.ball.y += this.tail.y * k; this.ball.z += this.tail.z * k; } }
+  decale(t, o) { if (this.mode === 'duel' && this.by === 1 && this.tail && t < .16) { const k = (1 - Math.max(0, t) / .16) ** 2; o.x += this.tail.x * k; o.y += this.tail.y * k; o.z += this.tail.z * k; } else if (this.mode === 'voir' && this.raccord) { const q = clamp(t / this.raccord.tf, 0, 1) ** 3, e = this.raccord.e; o.x += e.x * q; o.y += e.y * q; o.z += e.z * q; } return o; } // la balle passe sans saut de l'ancienne trajectoire à la nouvelle ; la traînée suit le même raccord
+  tick(dt, ...a) { super.tick(dt, ...a); if (this.state === 'rally') this.decale(this.t, this.ball); }
   moveOpp(dt) { if (this.mode !== 'duel') return super.moveOpp(dt); const o = this.opp, k = 1 - Math.exp(-dt * 14); o.x += (-this.remote.x - o.x) * k; o.y = (o.y || 1) + (this.remote.y - (o.y || 1)) * k; o.z += (-1.85 - o.z) * k; }
   waiting(ms) { return this.mode === 'duel' && ((this.state === 'rally' && this.by === 0 && !this.fault && ms - this.tSent > 2600) || (this.state === 'oppserve' && this.t > 9)); }
 }

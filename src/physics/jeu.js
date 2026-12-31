@@ -60,9 +60,10 @@ export class Game {
   }
   allure() { const r = this.rally; return 1 + Math.min(.16, r * .012) + (this.mode === 'match' ? clamp((r - 12) * .02, 0, .5) : 0); } // après 12 frappes, l'échange s'emballe
   held() { return this.r.down || this.now - (this.r.up || -1e9) < 130; } // un geste lâché compte encore un instant
+  decale(t, o) { return o; }
   vue() { // position affichée : le reste de temps entre deux pas est rendu en suivant la trajectoire déjà calculée, sans toucher à la simulation
     const t = this.t + (this.acc || 0) * (this.vit || 0); if (!this.path || this.pend || (this.state !== 'rally' && this.state !== 'point')) return { t: this.t, b: this.ball };
-    const p = this.path.at(this.t), q = this.path.at(t); return { t, b: { x: this.ball.x + q.x - p.x, y: this.ball.y + q.y - p.y, z: this.ball.z + q.z - p.z } }; }
+    const r = this.state === 'rally', p = this.path.at(this.t), q = this.path.at(t); if (r) { this.decale(this.t, p); this.decale(t, q); } return { t, b: { x: this.ball.x + q.x - p.x, y: this.ball.y + q.y - p.y, z: this.ball.z + q.z - p.z } }; }
   avance(dt, ms) { // pas de temps fixe (120 Hz) : le jeu se comporte pareil sur un écran à 60, 90 ou 120 images par seconde
     const H = 1 / 120; this.acc = Math.min(.1, (this.acc || 0) + dt); const n = Math.floor(this.acc / H + 1e-6); if (!n) return; this.acc -= n * H; const r = this.r, x0 = r.px, y0 = r.py, x1 = r.x, y1 = r.y;
     for (let i = 0; i < n; i++) { r.px = lerp(x0, x1, i / n); r.py = lerp(y0, y1, i / n); r.x = lerp(x0, x1, (i + 1) / n); r.y = lerp(y0, y1, (i + 1) / n); this.update(H, ms - (n - 1 - i) * H * 1000); }
@@ -109,7 +110,7 @@ export class Game {
     if (this.t < w.tb + .01) return; // pas de volée
     const p = project(this.ball.x, this.ball.y, this.ball.z, this.aspect); p.x = clamp(p.x, .05, .95); p.y = Math.min(p.y, this.aspect - .2); // sortie de l'écran, elle se joue au bord
     const pi = project(w.p.x, w.p.y, w.p.z, this.aspect);
-    const d = this.segDist(ax, ay, bx, by, p), di = this.segDist(ax, ay, bx, by, pi), near = Math.min(d, di), g = this.gesture(ms), wide = this.wideK(p.x), R = CFG.hitR * Math.max(.88, tol) * (1 + .75 * wide);
+    const d = this.segDist(ax, ay, bx, by, p), di = this.segDist(ax, ay, bx, by, pi), g = this.gesture(ms), near = tau > (g.s > CFG.swipe ? CFG.late : .05) ? d : Math.min(d, di), wide = this.wideK(p.x), R = CFG.hitR * Math.max(.88, tol) * (1 + .75 * wide), T = CFG.touche * (1 + .2 * wide); // passé le bon moment, seule compte la balle là où elle est, plus là où elle est passée
     const through = g.s > .1 ? ((bx - p.x) * g.x - (by - p.y) * g.y) / g.s : 0;
     const cote0 = plat(g) && g.s > CFG.swipe * 1.4 && through > .07, cote = cote0 && tau >= 0; // geste à plat qui traverse la balle : une vraie frappe de côté (celui qui court s'arrête dessus)
     if (this.bc && (g.x * this.bc.g.x < 0 && g.s > .9 || ms - this.bc.ms > 300)) this.bc = null; // le doigt repart dans l'autre sens : c'était l'élan
@@ -126,13 +127,13 @@ export class Game {
     }
     if (this.buf && (ms - this.buf.ms > 420 || (near < R * .5 && g.s < .6) || (g.y < -CFG.bas * g.s && g.s > .4))) this.buf = null; // le doigt s'est posé sur la balle : il bloque
     if (this.buf && tau >= .05) return this.contact(-.1, this.buf.g, bx, by, p, ms); // il n'a rien refait : frappe trop tôt
-    if (this.held() && tau >= 0 && g.s > this.doux() && g.y < -.75 * g.s && near < R * .8 && this.fromAbove(ms, p.y, 300, .06)) return this.contact(tau, g, bx, by, p, ms); // descente douce : amortie
-    if (this.held() && tau >= (g.s > .35 ? .07 : .045) && near < R * (tau < .12 ? .5 : 1)) return this.contact(tau, g, bx, by, p, ms);
-    if (this.held() && tau > CFG.late && d < R * 1.1) return this.contact(tau, g, bx, by, p, ms); // reprise loin derrière la table
+    if (this.held() && tau >= 0 && g.s > this.doux() && g.y < -.75 * g.s && d < Math.min(R * .8, T * 1.15) && this.fromAbove(ms, p.y, 300, .06)) return this.contact(tau, g, bx, by, p, ms); // descente douce : amortie
+    if (this.held() && tau >= (g.s > .35 ? .07 : .045) && d < (tau < .12 ? Math.min(T, R * .5) : T)) return this.contact(tau, g, bx, by, p, ms);
+    if (this.held() && tau > CFG.late && d < T) return this.contact(tau, g, bx, by, p, ms); // reprise loin derrière la table
     if (this.held() && tau < -.03 && !w.high && g.s < .25 && d < R * .45 && di > R * .8) return this.contact(tau, { x: 0, y: 0, s: 0 }, bx, by, p, ms); // raquette posée devant, dès le rebond
     const monte = g.s > CFG.swipe && !plat(g) && g.y > 0; // un vrai geste est en cours : on le laisse traverser la balle au lieu de le couper en bloc
-    if (monte && tau >= .15 && this.held() && near < R * CFG.allonge) return this.contact(tau, g, bx, by, p, ms);
-    if (this.held() && tau >= .06 && !monte && near < R * CFG.allonge && this.versBalle(ms, p)) { this.loin = true; this.contact(tau, { x: 0, y: 0, s: 0 }, bx, by, p, ms); this.pend.vers = g; return; } // tendu au maximum : la raquette touche quand même
+    if (monte && tau >= .15 && this.held() && d < T * 1.15) return this.contact(tau, g, bx, by, p, ms);
+    if (this.held() && tau >= .06 && !monte && d < T * 1.15 && this.versBalle(ms, p)) { this.loin = true; this.contact(tau, { x: 0, y: 0, s: 0 }, bx, by, p, ms); this.pend.vers = g; return; } // tendu au maximum : la raquette touche quand même
     if ((this.fin === 'smash' && this.mode === 'match' && this.subis > 3 && tau > .06) || this.t > Math.max(w.tL, w.tc + CFG.late * Math.max(.92, tol)) || this.t > w.tMax) { this.wait = null; this.fault = { mine: true, t: Math.max(this.t, w.tEnd), why: this.r.down ? 'missed' : 'nofinger' }; }
   }
   versBalle(ms, p) { const a = this.tr, l = a.length - 1; let i = l; while (i > 0 && ms - a[i][0] < 220) i--; return l > 0 && Math.hypot(a[i][1] - p.x, a[i][2] - p.y) - Math.hypot(a[l][1] - p.x, a[l][2] - p.y) > .05; } // le doigt s'en rapproche vraiment

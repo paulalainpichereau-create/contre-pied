@@ -89,7 +89,7 @@ export class Salle extends DurableObject { // deux connexions, un arbitre en mé
   }
   ligue() { return ligueUnique(this.env); }
   coup(place, m, t) { this.apres = []; const bon = this.arb.recoit(place, m, t), L = this.apres; this.apres = null; if (bon) this.dit(1 - place, m); if (bon && m.k === 's') this.tous({ k: 's', de: place, p: m.p, v: m.v, sp: m.sp, sv: m.sv ? 1 : 0, pw: +m.pw || 0, sm: m.sm ? 1 : 0, r: m.r | 0 }); for (const x of L) this.tous(x); } // le public voit d'abord la frappe, ensuite le point
-  main(place, m) { const r = { k: 'r', x: +m.x || 0, y: +m.y || 0 }; this.dit(1 - place, r); if (this.sp.size) this.tous({ ...r, de: place }); }
+  main(place, m) { const r = { k: 'r', x: +m.x || 0, y: +m.y || 0, ...(m.l && this.j[place].robot ? { l: Math.sign(m.l) || 0 } : {}) }; this.dit(1 - place, r); if (this.sp.size) this.tous({ ...r, de: place }); }
   assied(b) { // le bot prend la place libre : ses coups passent par l'arbitre, comme ceux d'un joueur
     const auto = this.auto = new Automate({ hasard: Math.random, cote: b.cote, style: b.style, envoie: m => { if (!this.arb) return; m.k === 'r' ? this.main(1, m) : setTimeout(() => this.arb && this.coup(1, m, Date.now()), 0); } }); this.j[1] = { ...b, s: { send: x => auto.recoit(JSON.parse(x)), close() { } } }; }
   // --- spectateurs : ils reçoivent les coups et le score, et n'envoient que des encouragements

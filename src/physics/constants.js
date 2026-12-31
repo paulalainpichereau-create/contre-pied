@@ -19,7 +19,7 @@ export const CFG = {
   buffer: 130,            // geste mémorisé (ms)
   tMin: .40, tSide: .65,  // temps minimal laissé au joueur (s) : au centre, puis en plus vers les bords
   tHumain: .36, tVif: .24, tSmash: .20, tCourse: .72, // temps réel garanti : réagir, puis courir (s, s par largeur d'écran)
-  allonge: 1.25,          // portée d'une balle prise à bout de bras (x rayon de contact)
+  touche: .12,            // raquette posée ou arrivée tard : elle doit vraiment toucher la balle à l'écran (rayon de la palette et de la balle, en largeur d'écran)
   hitstop: 65,            // arrêt à l'impact, pendant lequel le geste est lu (ms)
   zc: 1.55                // profondeur idéale de contact
 };
