@@ -27,8 +27,10 @@ export class Duel extends Game {
     if (by === 0 && this.mode === 'duel') for (let i = 0; i < 4; i++) { // jamais au ras de l'écran de l'autre
       const pa = simulate(p, v, sp, 1.9), e = pa.ev.filter(e => e.type === 'table' && e.side < 0)[0]; if (!e || Math.abs(e.x) > TB.W) break; const t = firstZ(pa, CFG.zc, -1, e.t); if (t > 1.9) break; const x = pa.at(t).x; if (Math.abs(x) <= .7) break; v = { ...v, x: v.x - Math.sign(x) * (Math.abs(x) - .66) / t }; }
     this.launched = { p, v }; return super.launch(by, p, v, sp); }
-  rate() { if (this.mode !== 'duel' || this.state !== 'rally' || !this.path) return 1; const heat = 1 + .3 * this.heat(); if (this.by === 1) return (this.inK || 1) * heat;
-    const g = this.goal; if (!g || this.fault) return 1; const k = heat * g.real / (g.real / g.k + this.rtt / 1000), left = (g.tc - this.t) / (g.tc * .12); return k * clamp(left, 0, 1); }
+  rate() { if (this.mode === 'duel' && this.state === 'point' && this.by === 0) return this.kVol || 1; // le point est fini, la balle continue du même pas
+    if (this.mode !== 'duel' || this.state !== 'rally' || !this.path) return 1; const heat = 1 + .3 * this.heat(); if (this.by === 1) return (this.inK || 1) * heat;
+    const g = this.goal; if (!g || this.fault) return 1; // la balle garde sa vitesse et file derrière l'adversaire : un coup gagnant ne ralentit pas. Elle ne s'arrête que si la réponse tarde vraiment (réseau)
+    return (this.kVol = heat * g.real / (g.real / g.k + this.rtt / 1000 + CFG.tReponse)) * clamp(1 - (this.t - g.tc - .5) / .3, 0, 1); }
   avance(dt, ms) { if (this.mode !== 'voir') return super.avance(dt, ms); if (this.joueur) this.joueur(dt, ms); } // spectateur : le match est déjà joué, on l'affiche
   update(dt, ms) { this.now = ms; if (this.mode === 'duel') this.pump(ms); super.update(dt, ms); }
   hear(m) { if (m && typeof m === 'object' && m.n > this.seen && (!this.rx || m.n > this.rx.n)) this.rx = m; }

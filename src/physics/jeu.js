@@ -23,7 +23,7 @@ export class Game {
   startTuto() { this.mode = 'tuto'; this.cfg = { ...OPPS[0], id: 'robot', name: 'Le lance-balles', gs: .62 * ARC, tol: 1.1 }; this.try = 0; this.opp.x = 0; this.opp.z = -1.85; this.score = [0, 0]; this.step = 0; this.ok = 0; this.stats = { rally: 0, perfect: 0, smash: 0, cut: 0, wrong: 0, win: 0, lift: 0, hits: 0, faults: {}, points: 0 }; this.cal = null; this.mes = { n: [], f: [], c: [], d: [], tau: [] }; this.emit('tuto', { step: 0, ok: 0 }); this.nextPoint(); }
   server() { const n = this.score[0] + this.score[1], d = Math.min(...this.score) >= CFG.target - 1; return (this.first + (d ? n : n >> 1)) % 2; }
   nextPoint() { this.subis = 0;
-    this.guess = null; this.blk = 0; this.dc = 0; this.rally = 0; this.path = null; this.plan = null; this.trail0 = 0; this.wait = null; this.pend = null; this.buf = null; this.slow = 1; { const q = this.mode === 'match' && this.hist ? this.predict() : null; this.oppGoal = { x: q && q.habit ? q.x * .35 * q.k * this.cfg.read : 0, z: this.cfg.bz }; }
+    this.guess = null; this.blk = 0; this.dc = 0; this.rally = 0; this.path = null; this.plan = null; this.trail0 = 0; this.wait = null; this.pend = null; this.buf = null; { const q = this.mode === 'match' && this.hist ? this.predict() : null; this.oppGoal = { x: q && q.habit ? q.x * .35 * q.k * this.cfg.read : 0, z: this.cfg.bz }; }
     if (this.mode === 'tuto') { this.state = 'oppserve'; this.t = 0; this.tServe = 1.1; this.oppGoal = null; this.ball = this.handBall(); this.emit('toss', { t: this.tServe }); return; }
     const s = this.server(); this.emit('serve', { who: s });
     if (s === 0) { this.state = 'myserve'; this.t = 0; this.ball = { x: this.sx ?? .12, y: 1.02, z: 1.55 }; }
@@ -75,9 +75,7 @@ export class Game {
       r.px = r.x; r.py = r.y; this.moveOpp(dt * .3);
       if (ms - p.ms >= (p.g.y < -CFG.bas * p.g.s && p.g.s > this.doux() * 1.6 && !p.serve ? 115 : CFG.hitstop)) { this.pend = null; if (p.serve) this.fireServe(p.g); else { this.demiTour(p, ms); this.arret(p, ms); this.firePlayer(p); } } return;
     }
-    let sc = this.cfg.gs * this.allure(); this.slow = 1;
-    if (this.state === 'point') this.slow = this.ptSlow || 1;
-    sc *= this.slow * this.rate(); this.vit = sc; const n = Math.max(1, Math.ceil(dt / .009));
+    let sc = this.cfg.gs * this.allure(); sc *= this.rate(); this.vit = sc; const n = Math.max(1, Math.ceil(dt / .009));
     for (let i = 0; i < n; i++) {
       this.t += dt * sc / n; const k0 = i / n, k1 = (i + 1) / n;
       const ax = lerp(r.px, r.x, k0), ay = lerp(r.py, r.y, k0), bx = lerp(r.px, r.x, k1), by = lerp(r.py, r.y, k1);
@@ -218,12 +216,12 @@ export class Game {
   }
   // --- l'adversaire : il décide dès ma frappe s'il peut y être ---
   endPoint(who, why) {
-    this.state = 'point'; this.ptSlow = 1; const L = this.last;
+    this.state = 'point'; const L = this.last;
     if (this.mode === 'tuto') { this.tNext = this.t + .7; this.emit('point', { who, why, tuto: true, tip: this.tip }); return; }
     this.score[who]++; this.stats.points++; let label = why, tip = this.tip;
-    if (who === 0) { if (why === 'winner' || why === 'whiff') { this.stats.win++; if (L && L.smash) this.stats.smash++; label = this.wrong ? 'wrong' : L && L.smash ? 'smash' : 'winner'; if (this.wrong && who === 0) this.stats.wrong++; this.ptSlow = .55; } else label = 'oppfault'; }
+    if (who === 0) { if (why === 'winner' || why === 'whiff') { this.stats.win++; if (L && L.smash) this.stats.smash++; label = this.wrong ? 'wrong' : L && L.smash ? 'smash' : 'winner'; if (this.wrong && who === 0) this.stats.wrong++; } else label = 'oppfault'; }
     else { this.stats.faults[why] = (this.stats.faults[why] || 0) + 1; }
-    this.tNext = this.t + (this.ptSlow < 1 ? .85 : 1.15); this.tip = null; this.emit('point', { who, why, label, tip, fin: who === 1 && (why === 'missed' || (tip === 'flood' && (this.finCause === 'contre' || this.finCause === 'attaque'))) ? (this.finCause === 'contre' || this.finCause === 'attaque' ? this.finCause : this.fin) : null, puis: this.fin === 'smash', side: this.finSide, alt: this.finAlt, rally: this.rally, score: [...this.score] });
+    this.tNext = this.t + 1.15; this.tip = null; this.emit('point', { who, why, label, tip, fin: who === 1 && (why === 'missed' || (tip === 'flood' && (this.finCause === 'contre' || this.finCause === 'attaque'))) ? (this.finCause === 'contre' || this.finCause === 'attaque' ? this.finCause : this.fin) : null, puis: this.fin === 'smash', side: this.finSide, alt: this.finAlt, rally: this.rally, score: [...this.score] });
   }
   afterPoint() {
     if (this.mode === 'tuto') { if (this.stepUp) { this.stepUp = false; if (this.step >= TUTO.length) { this.state = 'over'; this.emit('tutoend'); return; } this.emit('tuto', { step: this.step, ok: 0 }); } this.last = null; this.nextPoint(); return; }
