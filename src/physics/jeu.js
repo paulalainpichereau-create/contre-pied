@@ -209,13 +209,15 @@ export class Game {
     if (this.mode === 'tuto') this.tutoHit(kind, g, tx, brut, tau0, q, smash);
     this.emit('hit', { by: 0, geste: { brut, vu: g, inc, type, bh: b.y, tx, d, tip: whyTip, dx: o.dx, dy: o.dy }, imp: impact(o, kind === 'block'), p, sp, q, kind, smash, pos: b, tau, soft, edge, drop, popped, soin, loin, derriere, vite: (this.inP || 0) > .62 });
   }
+  rates() { return (this.try || 0) - this.ok; }
   tutoHit(kind, g, tx, brut, tau, q, smash) {
-    const s = this.cours[this.step]; if (!s) return; const M = this.mes; let trop = false, z = null;
+    const s = this.cours[this.step]; if (!s) return; const M = this.mes; let trop = false, mou = false, z = null;
     let good = !this.fault && (s.key === 'mur' ? kind === 'block' : s.key === 'smash' ? smash : s.key === 'block' || (s.key === 'chop' || s.key === 'drop' ? kind === 'chop' : kind === 'drive' && (s.key !== 'side' || Math.abs(tx) > .3)));
     if (s.key === 'drop') { const e = this.path.ev.find(e => e.type === 'table'); z = e && e.side < 0 ? -e.z : null; good = good && this.last.drop && z !== null && z <= ZONE; }
-    if (s.cal === 'd' && good && M.c.length && brut.s > mediane(M.c) * .7) { good = false; trop = true; }
-    if (s.cal && good) M[s.cal].push(s.cal === 'a' ? Math.atan2(Math.abs(brut.x), Math.abs(brut.y) + 1e-6) : brut.s); if (kind === 'drive' && !plat(brut) && Math.abs(tau) < .1) M.tau.push(tau); if (this.atelier) this.essais.push({ kind, drop: this.last.drop, smash, q, tau: tau / this.cfg.gs * 1000, ok: good, p: g.s });
-    this.try = (this.try || 0) + 1; if (good) this.ok++; this.emit('tuto', { step: this.step, ok: this.ok, good, trop, z });
+    if (s.cal === 'd' && good && M.c.length && brut.s > mediane(M.c) * Math.min(.95, .75 + .05 * this.rates())) { good = false; trop = true; }
+    if (s.cal === 'f' && good && M.n.length && brut.s < mediane(M.n) * 1.25) { good = false; mou = true; } // « Fort ! » : nettement plus vite que ta frappe d'avant
+    if (s.cal && (good || mou)) M[s.cal].push(s.cal === 'a' ? Math.atan2(Math.abs(brut.x), Math.abs(brut.y) + 1e-6) : brut.s); if (kind === 'drive' && !plat(brut) && Math.abs(tau) < .1) M.tau.push(tau); if (this.atelier) this.essais.push({ kind, drop: this.last.drop, smash, q, tau: tau / this.cfg.gs * 1000, ok: good, p: g.s });
+    this.try = (this.try || 0) + 1; if (good) this.ok++; this.emit('tuto', { step: this.step, ok: this.ok, good, trop, mou, z });
     if (this.ok >= s.n || this.try >= Math.max(7, s.n + 4)) { this.try = 0; this.step++; this.ok = 0; this.stepUp = true; const t = this.cours[this.step]; if (this.atelier) { if (!t) { this.cal = atelier(this.avant, this.atelier, M, this.cfg.gs); this.emit('regle', this.cal); } } else if (t && t.key === 'drop') { this.cal = reglage(M, this.cfg.gs); this.emit('regle', this.cal); } }
   }
   // --- l'adversaire : il décide dès ma frappe s'il peut y être ---

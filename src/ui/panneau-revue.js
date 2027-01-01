@@ -9,7 +9,7 @@ import { recale, section } from './frappes.js';
 let rev = null, revT = 0;
 export function revPrete(nom, compet) { // en ligue et en tournoi, pas d'objectif jugé
   // au coup de sifflet : bilan de l'objectif précédent, puis le suivant
-  recale(); rev = revue(E.J, E.tally, nom); const b = compet ? null : sv.but, t = b && butTenu(b, rev.M); rev.avant = t && { ...t, txt: butTxt(b) }; const o = $('#obj'); o.hidden = !t; if (t) { txt(o, (t.ok ? '✓ ' : '✗ ') + rev.avant.txt); o.classList.toggle('ok', t.ok); track('objectif', { but: b.k, ok: t.ok }); } sv.but = rev.but; save(); E.synchro && E.synchro();
+  recale(); rev = revue(E.J, E.tally, nom, sv.der); sv.der = rev.faible && rev.cause; const b = compet ? null : sv.but, t = b && butTenu(b, rev.M); rev.avant = t && { ...t, txt: butTxt(b) }; const o = $('#obj'); o.hidden = !t; if (t) { txt(o, (t.ok ? '✓ ' : '✗ ') + rev.avant.txt); o.classList.toggle('ok', t.ok); track('objectif', { but: b.k, ok: t.ok }); } sv.but = rev.but; save(); E.synchro && E.synchro();
 }
 export function revFerme(rejoue) { if ($('#rev').hidden) return; $('#rev').hidden = true; track('revue', { s: Math.round((performance.now() - revT) / 1000), rejoue: !!rejoue }); }
 export function revOuvre() {

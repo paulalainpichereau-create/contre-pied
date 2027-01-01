@@ -9,6 +9,7 @@ ok('même score que les téléphones',pareil+bas===N,pareil+'/'+N+(bas?`, ${bas}
 Duel.prototype.msg=M;const neuf=()=>{const E=[];const a=new Arbitre({premier:0,maintenant:0,emet:m=>E.push(m)});a.E=E;return a};
 const sv=(o={})=>({n:1,pt:0,k:'s',sv:1,p:[.12,1.02,1.55],v:[-.1,-.6,-4.6],sp:[.3,0],...o});let a=neuf();
 {const {solveServe}=await import('../../src/moteur.js');const v=solveServe({x:.12,y:1.02,z:1.55},0,-1,4.4,{t:.3,s:0});sv.v=[v.x,v.y,v.z]}const bon=o=>sv({v:sv.v,...o});
+{const {match}=await import('../../tests/etalon-match.mjs'),{humain,T}=await import('../../tests/etalon-main.mjs'),{Automate}=await import('../../src/ai/automate.js'),set=Automate.prototype.set;Automate.prototype.set=function(p){set.call(this,p);if(this.o.tac)this.main=humain(this.g,this.o,Math.random)};let r=0,n=0;for(let i=0;i<8;i++){const m=match({prec:.055,tim:45,tac:T.varie},{cote:1000,style:'puissant'});r+=m.refus;n+=m.p[0]+m.p[1]}Automate.prototype.set=set;ok('échanges rapides : aucune bonne balle refusée',r===0,r+' sur '+n+' points')}
 ok('service valable accepté',a.recoit(0,bon(),10)&&a.phase==='vol');ok('servir à la place de l’autre : ignoré',!neuf().recoit(1,bon(),10));
 a=neuf();a.recoit(0,bon({v:[0,0,-40]}),10);ok('vitesse impossible : point perdu',a.s.pts.join()==='0,1'&&a.suspect[0]===1);
 a=neuf();a.recoit(0,bon(),10);a.recoit(1,{n:1,pt:0,k:'s',p:[1.9,1,1.6],v:[0,1,-5],sp:[0,0]},900);ok('frapper une balle qui n’est pas là : refusé',a.s.pts.join()==='1,0'&&a.suspect[1]===1);

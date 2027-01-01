@@ -1,7 +1,7 @@
 // ===== ARBITRE : rejoue chaque frappe avec le même moteur que le jeu et tient le score. Aucune dépendance à Cloudflare =====
 import { simulate, TB, SERVICE } from '../src/moteur.js';
 const nb = (v, a, b) => typeof v === 'number' && Number.isFinite(v) && v >= a && v <= b, tri = a => Array.isArray(a) && a.length === 3;
-export const BORNES = { vitesse: 22, haut: 9, effetT: 2, effetS: 2, contact: .5, rythme: 2.4, attente: 7000, service: 25000 };
+export const BORNES = { vitesse: 32, fond: 4.4, haut: 9, effetT: 2, effetS: 2, contact: .5, rythme: 2.4, attente: 7000, service: 25000 };
 export class Score { // sets : nombre de sets à gagner ; cible 11, deux points d'écart, plafond (0 = aucun)
   constructor({ sets = 1, cible = 11, plafond = 0, premier = 0 } = {}) { this.o = { sets, cible, plafond }; this.premier = premier; this.pts = [0, 0]; this.sets = [0, 0]; this.passes = []; this.fini = null; }
   serveur() { const n = this.pts[0] + this.pts[1], d = Math.min(...this.pts) >= this.o.cible - 1, p = (this.premier + this.passes.length) % 2; return (p + (d ? n : n >> 1)) % 2; }
@@ -23,7 +23,7 @@ export class Arbitre {
     if (m.k !== 's') return false;
     const sv = !!m.sv; if (sv ? this.phase !== 'service' || this.par !== j : this.phase !== 'vol' || this.par === j) return false; // pas son tour : ignoré
     if (!tri(m.p) || !tri(m.v) || !Array.isArray(m.sp) || m.sp.length !== 2) return this.refuse(j, 'format', ms);
-    const [px, py, pz] = m.p, [vx, vy, vz] = m.v, [st, ss] = m.sp; if (!nb(px, -2.2, 2.2) || !nb(py, .02, 2.6) || !nb(pz, .05, 3.4) || !nb(vx, -BORNES.vitesse, BORNES.vitesse) || !nb(vy, -BORNES.haut, BORNES.haut) || !nb(vz, -BORNES.vitesse, .5) || !nb(st, -BORNES.effetT, BORNES.effetT) || !nb(ss, -BORNES.effetS, BORNES.effetS)) return this.refuse(j, 'hors bornes', ms);
+    const [px, py, pz] = m.p, [vx, vy, vz] = m.v, [st, ss] = m.sp; if (!nb(px, -2.2, 2.2) || !nb(py, .02, 2.6) || !nb(pz, .05, BORNES.fond) || !nb(vx, -BORNES.vitesse, BORNES.vitesse) || !nb(vy, -BORNES.haut, BORNES.haut) || !nb(vz, -BORNES.vitesse, .5) || !nb(st, -BORNES.effetT, BORNES.effetT) || !nb(ss, -BORNES.effetS, BORNES.effetS)) return this.refuse(j, 'hors bornes', ms);
     if (sv) { if (Math.abs(px) > SERVICE + .1 || Math.hypot(py - 1.02, pz - 1.55) > .2) return this.refuse(j, 'service déplacé', ms); }
     else { // la balle doit être là où elle passe vraiment, et y être arrivée depuis assez longtemps
       const P = this.vol.path; let best = 9, bt = 0; for (let t = this.vol.tb; t < 2.6; t += .01) { const q = P.at(t), d = Math.hypot(-q.x - px, q.y - py, -q.z - pz); if (d < best) { best = d; bt = t; } }

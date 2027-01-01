@@ -10,7 +10,7 @@ import { net } from '../render/scene.js';
 import { Player } from '../render/raquettes.js';
 import { burst } from '../render/effets.js';
 import { G, foeName } from './partie.js';
-import { txt, msg, hint, quick, WHY, causeKill, CONSEIL, scoreUI } from './messages.js';
+import { txt, msg, hint, quick, WHY, cause, scoreUI } from './messages.js';
 import { note, ratee } from './frappes.js';
 import { duelEnd } from '../net/liaison.js';
 import { home, endScreen } from './menus.js';
@@ -33,10 +33,10 @@ export function onEv(k, d) {
     if (d.who === 1 && (d.why === 'missed' || d.why === 'nofinger')) ratee(d.why);
     E.J.points.push({ who: d.who, why: d.why, label: d.label, fin: d.fin || null, r: d.rally }); scoreUI(); const e = $('#s' + d.who); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop');
     if (d.who === 0) { const v = d.label === 'oppfault' ? .35 + Math.min(.4, d.rally * .025) : .8 + Math.min(.6, d.rally * .03); SFX.crowd(v); joie(Math.min(1, v), 1 + v * .6); if (d.label !== 'oppfault') buzz([20, 40, 30]); }
-    else { const kill = d.why === 'missed' && G.inP > .6; if (d.fin === 'contre') { E.tally.lu = (E.tally.lu || 0) + 1; E.luK = d.alt ? 'alt' : d.side === 2 ? 'centre' : d.side ? 'coin' : ''; } else if (d.fin === 'attaque' || d.fin === 'smash') E.tally.flood = (E.tally.flood || 0) + 1; else if (kill) causeKill(); /* compté pour le conseil d'après-match */ { const beau = d.fin || kill; SFX.ooh(beau ? 1 : .7); SFX.crowd(beau ? .4 : .12); if (beau) joie(.3, 1); buzz(beau ? 70 : 30); } }
-    if (d.who === 1) { const c = d.tip === 'passive' ? 'passif' : d.tip === 'flood' ? 'flood' : d.tip === 'force' ? 'force' : d.tip === 'early' ? 'tot' : d.tip === 'late' ? 'tard' : d.why; if (CONSEIL[c]) E.tally[c] = (E.tally[c] || 0) + 1; } track('point', { o: G.cfg.id, who: d.who, why: d.why, tip: d.tip, r: d.rally });
+    else { const kill = d.why === 'missed' && G.inP > .6; if (d.fin === 'contre') E.luK = d.alt ? 'alt' : d.side === 2 ? 'centre' : d.side ? 'coin' : ''; cause(d); /* compté pour le conseil d'après-match */ { const beau = d.fin || kill; SFX.ooh(beau ? 1 : .7); SFX.crowd(beau ? .4 : .12); if (beau) joie(.3, 1); buzz(beau ? 70 : 30); } }
+    track('point', { o: G.cfg.id, who: d.who, why: d.why, tip: d.tip, r: d.rally });
   }
-  else if (k === 'tuto') { const s = G.cours[d.step]; if (s) { txt($('#ral'), `${d.step + 1}/${G.cours.length}`); $('#ral').classList.toggle('on', !G.atelier); hint(d.trop ? 'Plus doux' : s.text, '●'.repeat(Math.min(d.ok, s.n)) + '○'.repeat(Math.max(0, s.n - d.ok))); if (d.good) SFX.ok(); if (d.z) setTimeout(() => quick(Math.round(d.z * 100) + ' cm du filet', d.good ? '#ffd23f' : '#e3e5ea', { x: -.3, y: 1.1, z: -.3 }), 420); } }
+  else if (k === 'tuto') { const s = G.cours[d.step]; if (s) { txt($('#ral'), `${d.step + 1}/${G.cours.length}`); $('#ral').classList.toggle('on', !G.atelier); hint(d.trop ? 'Plus doux' : d.mou ? 'Plus fort' : s.text, '●'.repeat(Math.min(d.ok, s.n)) + '○'.repeat(Math.max(0, s.n - d.ok))); if (d.good) SFX.ok(); if (d.z) setTimeout(() => quick(Math.round(d.z * 100) + ' cm du filet', d.good ? '#ffd23f' : '#e3e5ea', { x: -.3, y: 1.1, z: -.3 }), 420); } }
   else if (k === 'regle') { E.calAv = sv.cal ? { ...sv.cal } : {}; sv.cal = d; save(); track('regle', d || {}); }
   else if (k === 'tutoend' && d && d.atelier) { hint(''); $('#ral').classList.remove('on'); msg('Terminé', '', 1.2, '#ffd23f'); SFX.ok(); finAtelier(d.atelier, d.essais); }
   else if (k === 'tutoend') { sv.tuto = true; track('tuto', { s: Math.round((performance.now() - E.t0) / 1000) }); hint(''); $('#ral').classList.remove('on'); msg('C’est réglé', '', 1.8, '#ffd23f'); SFX.crowd(.8); setTimeout(() => { if (E.scr === 'play' && G.mode === 'tuto') home(); }, 2300); }

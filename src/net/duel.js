@@ -21,7 +21,7 @@ export class Duel extends Game {
     const gs = this.cfg.gs * (1 + Math.min(.16, this.rally * .012)) * (1 + .3 * this.heat()), q = path.at(w.tc), ex = project(q.x, 1, CFG.zc, 2.16).x, off = Math.abs(ex - .5), trajet = CFG.tTrajet * Math.max(0, Math.abs(ex - clamp(ou, 0, 1)) - .25), real = w.tc / gs; if (ou === null) return { real, k: 1 }; const need = lerp(1.12, .68, clamp(pw, 0, 1)) * Math.max((CFG.tMin + CFG.tSide * off) * (hard ? .58 - .08 * this.heat() : .84 - .26 * this.heat()), ((hard ? CFG.tVif : CFG.tHumain) + CFG.tCourse * off) * (1 - .22 * this.heat())) + trajet; return { real, k: Math.min(1, real / need) }; }
   planOpp(w, pw, sp) { if (this.mode !== 'duel') return super.planOpp(w, pw, sp, null);
     const P = this.path.P, D = CFG.DT, b = this.launched, sm = !this.isServe && this.last && this.last.smash; this.plan = null; this.oppGoal = null; this.wrong = !!w && Math.abs(w.p.x + this.remote.x * 1) > .75;
-    this.msg({ k: 's', p: [b.p.x, b.p.y, b.p.z].map(r4), v: [b.v.x, b.v.y, b.v.z].map(r4), sp: [r4(sp.t), r4(sp.s)], sv: this.isServe ? 1 : 0, f: this.fault ? [r4(this.fault.t), this.fault.why] : 0, pw: r4(Math.min(1, pw)), sm: sm ? 1 : 0, dt: Math.round(this.now - (this.tRecv || this.now)), r: this.rally });
+    this.msg({ k: 's', p: [b.p.x, b.p.y, b.p.z].map(r4), v: [b.v.x, b.v.y, b.v.z].map(r4), sp: [r4(sp.t), r4(sp.s)], sv: this.isServe ? 1 : 0, f: this.fault ? [r4(this.fault.t), this.fault.why] : 0, pw: r4(Math.min(1, pw)), sm: sm ? 1 : 0, ...(this.contre && !this.isServe ? { c: this.contre } : {}), dt: Math.round(this.now - (this.tRecv || this.now)), r: this.rally });
     this.tSent = this.now; this.goal = w ? { tc: w.tc, p: w.p, ...this.pace(this.path, w, sm, pw, this.robot ? null : project(-this.remote.x, 1, CFG.zc, 2.16).x) } : null; }
   launch(by, p, v, sp) {
     if (by === 0 && this.mode === 'duel') for (let i = 0; i < 4; i++) { // jamais au ras de l'écran de l'autre
@@ -37,7 +37,7 @@ export class Duel extends Game {
   // sa réponse arrive souvent un instant avant que la balle affichée n'atteigne sa raquette : on laisse la balle finir sa course, un peu plus vite, et le contact se fait au bon endroit. Au plus 150 ms
   approche(m, ms) {
     if (m.k !== 's' || m.sv || this.by !== 0 || this.state !== 'rally' || this.fault || !this.goal || (this.cal && this.cal.brut) || !Array.isArray(m.p) || num(m.pt, 0, 200) !== this.pt) return false;
-    if (m.q === undefined) { m.q = ms; const p = { x: -num(m.p[0], -2, 2), y: num(m.p[1], .02, 2.6), z: -num(m.p[2], -.2, 3.4) }, tc = firstZ(this.path, -p.z, -1, this.t); m.tc = p.z < this.ball.z - .04 && tc < this.goal.tc + .15 ? tc : 0; if (m.tc) this.goal = { ...this.goal, tc, p, vite: true, sp: { t: num((m.sp || [])[0], -2, 2), s: -num((m.sp || [])[1], -2, 2) } }; }
+    if (m.q === undefined) { m.q = ms; const p = { x: -num(m.p[0], -2, 2), y: num(m.p[1], .02, 2.6), z: -num(m.p[2], -.2, 4.4) }, tc = firstZ(this.path, -p.z, -1, this.t); m.tc = p.z < this.ball.z - .04 && tc < this.goal.tc + .15 ? tc : 0; if (m.tc) this.goal = { ...this.goal, tc, p, vite: true, sp: { t: num((m.sp || [])[0], -2, 2), s: -num((m.sp || [])[1], -2, 2) } }; }
     return this.t < m.tc - .004 && ms - m.q < 150; }
   pump(ms) {
     const m = this.rx; if (!m || this.pend || this.state === 'over' || this.approche(m, ms)) return; this.rx = null; this.seen = m.n;
@@ -47,10 +47,10 @@ export class Duel extends Game {
     if (m.k === 'o') { if (this.state === 'rally') super.endPoint(1, 'long'); return; }
     if (m.k !== 's') return;
     if (this.tSent && !m.sv) { const x = (m.q || ms) - this.tSent - num(m.dt, 0, 9000); if (x > 0 && x < 3000) this.rtt = clamp(this.rtt * .7 + x * .3, 20, 900); }
-    const a = m.p || [], v = m.v || [], q = m.sp || [], p = { x: -num(a[0], -2, 2), y: num(a[1], .02, 2.6), z: -num(a[2], -.2, 3.4) }, prev = { ...this.ball };
+    const a = m.p || [], v = m.v || [], q = m.sp || [], p = { x: -num(a[0], -2, 2), y: num(a[1], .02, 2.6), z: -num(a[2], -.2, 4.4) }, prev = { ...this.ball };
     this.rally = num(m.r, 1, 999) | 0; this.isServe = !!m.sv; const sp = { t: num(q[0], -2, 2), s: -num(q[1], -2, 2) };
-    const w = this.launch(1, p, { x: -num(v[0], -20, 20), y: num(v[1], -12, 12), z: -num(v[2], -25, 5) }, sp); this.isServe = false; this.tRecv = m.q || ms; this.recuSm = !!m.sm; this.recuAm = !m.sv && !m.sm && sp.t < -.6 && num(m.pw, 0, 1) < .16; this.inP = m.sm ? 1 : Math.min(1, num(m.pw, 0, 1) + .25 * this.heat()); this.inK = 1; this.stats.rally = Math.max(this.stats.rally, this.rally);
-    if (m.f) { this.fault = { t: num(m.f[0], .05, 3), why: String(m.f[1]).slice(0, 8) }; this.wait = null; } else if (w) { this.fault = null; this.wait = w; w.high = w.p.y >= 1.07 && !m.sv; this.inK = this.pace(this.path, w, !!m.sm, num(m.pw, 0, 1), this.cal && this.cal.brut ? null : this.r.x).k; } else { this.msg({ k: 'o' }); }
+    const w = this.launch(1, p, { x: -num(v[0], -20, 20), y: num(v[1], -12, 12), z: -num(v[2], -32, 5) }, sp); this.isServe = false; this.tRecv = m.q || ms; this.recuSm = !!m.sm; this.recuAm = !m.sv && !m.sm && sp.t < -.6 && num(m.pw, 0, 1) < .16; this.inP = m.sm ? 1 : Math.min(1, num(m.pw, 0, 1) + .25 * this.heat()); this.inK = 1; this.stats.rally = Math.max(this.stats.rally, this.rally);
+    if (m.f) { this.fault = { t: num(m.f[0], .05, 3), why: String(m.f[1]).slice(0, 8) }; this.wait = null; } else if (w) { this.fault = null; this.wait = w; w.high = w.p.y >= 1.07 && !m.sv; this.inK = this.pace(this.path, w, !!m.sm || m.c > 1, num(m.pw, 0, 1), this.cal && this.cal.brut ? null : this.r.x).k; if (m.c > 2) this.inK = lerp(this.inK, 1, clamp((m.c - 2) / 3, 0, 1)); /* le même coin encore et encore : sa contre-attaque laisse de moins en moins de temps */ } else { this.msg({ k: 'o' }); }
     this.tail = prev.y > 0 && Math.hypot(prev.x - p.x, prev.z - p.z) < 1.6 ? { x: prev.x - p.x, y: prev.y - p.y, z: prev.z - p.z } : null;
     this.emit('hit', { by: 1, p: num(m.pw, 0, 1), sp, smash: !!m.sm, serve: !!m.sv, pos: p, duel: true });
   }
