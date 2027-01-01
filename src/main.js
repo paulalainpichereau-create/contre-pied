@@ -20,6 +20,7 @@ import { camera as camPodium } from './render/podium.js';
 import { anime as animeRecherche, noir } from './render/recherche.js';
 import './ui/ligue.js';
 import './ui/profil.js';
+import './ui/pastille.js';
 import './ui/revue.js';
 import { prise } from './render/raquettes.js';
 import './ui/panneau-revue.js';

@@ -10,7 +10,7 @@ export async function identite(nom) { // un pseudo et une clé tirée au hasard,
   if (sv.moi && (!nom || nomPropre(nom) === sv.moi.nom)) return sv.moi; if (sv.moi) { const x = await appelle('/profil/nom', { id: sv.moi.id, cle: sv.moi.cle, nom }); if (x.erreur) return x; sv.moi.nom = sv.nm = x.nom; save(); return sv.moi; } const r = await appelle('/joueur', { nom: nom || sv.nm || 'Joueur' }); if (r.erreur) return r; sv.moi = { id: r.id, cle: r.cle, nom: r.nom }; save(); return sv.moi; }
 const enLigne = {
   async cree(h, max, nom) { const m = await identite(nom); return m.erreur ? m : appelle('/tournoi', { id: m.id, cle: m.cle, habillage: h, max }); },
-  voir: code => sv.moi ? appelle(`/tournoi/${code}/voir`, { id: sv.moi.id, cle: sv.moi.cle }) : appelle('/tournoi/' + code),
+  voir: (code, leger) => sv.moi ? appelle(`/tournoi/${code}/voir`, { id: sv.moi.id, cle: sv.moi.cle, leger }) : appelle('/tournoi/' + code),
   async agit(code, quoi, o = {}) { const m = quoi === 'rejoindre' ? await identite(o.nom) : sv.moi; if (!m || m.erreur) return m || { erreur: 'inscris-toi d’abord' }; return appelle(`/tournoi/${code}/${quoi}`, { ...o, id: m.id, cle: m.cle }); },
   habille: (code, h) => appelle(`/privee/${code}/habillage`, { id: sv.moi.id, cle: sv.moi.cle, habillage: h }),
   maintenant: () => Date.now() };

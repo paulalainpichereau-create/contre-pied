@@ -237,3 +237,10 @@ html[data-forme] .cta:not(:disabled),html[data-forme] #tabs button[aria-pressed=
 #nav button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:58px;padding:0;font-size:15px;line-height:1;color:#fff;white-space:nowrap}#nav button:active{color:var(--gold)}#nav button{position:relative}#nav #tu.cue::after{content:"";position:absolute;top:7px;left:calc(50% + 12px);width:9px;height:9px;border-radius:50%;background:var(--gold)}
 @media (max-height:640px){#home #go{min-height:76px}}
 #home #nav #tu.cue{color:#fff;background:none}@media (max-width:380px){#home:not(.hab) h1{font-size:56px}#nav button{font-size:14px}}
+/* la pastille du tournoi flotte au-dessus du bandeau */
+#ftn{position:absolute;right:0;bottom:calc(100% + 34px);display:flex;align-items:center;gap:10px;max-width:min(250px,70vw);padding:5px 16px 5px 5px;border-radius:40px;background:#16181df0;color:#fff;text-align:left;box-shadow:0 6px 18px #0008;animation:flot 3.6s ease-in-out infinite}#ftn[hidden]{display:none}#ftn:active{transform:scale(.97)}
+#ftn i{flex:none;width:56px;height:56px;border-radius:50%;border:3px solid var(--gold);background:#fff;color:var(--nuit);display:grid;place-items:center;overflow:hidden}#ftn img{width:42px;height:42px;object-fit:contain}#ftn .ico{margin:0}
+#ftn span{min-width:0;display:grid;gap:3px}#ftn :is(b,small){overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.1}#ftn b{font-size:21px;font-weight:700}#ftn small{font-size:17px;color:#cdd1d8}#ftn.vif small{color:var(--gold)}
+#ftn.vif::after{content:"";position:absolute;top:2px;left:46px;width:15px;height:15px;border-radius:50%;background:#ff4b3a;border:2px solid var(--nuit)}#ftn.neuf{animation:pop .5s,flot 3.6s .5s ease-in-out infinite}
+@keyframes flot{50%{translate:0 -5px}}@media (prefers-reduced-motion:reduce){#ftn,#ftn.neuf{animation:none}}
+#ftn i.nuit{background:#262a32}#ftn i.large{width:88px;border-radius:28px}#ftn i.large img{width:70px}#ftn:has(.large){max-width:min(290px,80vw)}#ftn.vif:has(.large)::after{left:76px}
