@@ -23,7 +23,8 @@ export const ATELIERS = {
     { key: 'side', n: 5, text: '↗ En diagonale', spin: 0, x: [0, .12, -.12], cal: 'a', vise: 2.2 },
     { key: 'drive', n: 4, text: 'Elle dévie', spin: .1, cote: [.95, -.95], x: [-.12, .12] }] },
   li: { nom: 'Lift', pas: [{ key: 'lift', n: 7, text: '↑ Remonte', spin: -.7, x: [.15, -.25, 0] }] },
-  cp: { nom: 'Coupée', pas: [{ key: 'chop', n: 6, text: '↓ Tranche', spin: 0, x: [.15, -.15, 0], cal: 'c', vise: 3.7 }] },
+  cp: { nom: 'Coupée', pas: [{ key: 'chop', n: 4, text: '↓ Tranche', spin: 0, x: [.15, -.15, 0], cal: 'c', vise: 3.7 },
+    { key: 'chop', n: 3, text: '↙ À gauche', spin: 0, x: [0, .1], cal: 'c', vise: 3.7, dir: -1 }, { key: 'chop', n: 3, text: '↘ À droite', spin: 0, x: [0, -.1], cal: 'c', vise: 3.7, dir: 1 }] },
   am: { nom: 'Amortie', pas: [
     { key: 'chop', n: 5, text: '↓ Tout doux', spin: 0, x: [-.1, .2, 0], cal: 'd', vise: 1.4 },
     { key: 'drop', n: 3, text: '↓ Dans la zone', spin: 0, x: [.1, -.15] }] },

@@ -220,6 +220,7 @@ export class Game {
   tutoHit(kind, g, tx, brut, tau, q, smash) {
     const s = this.cours[this.step]; if (!s) return; const M = this.mes; let trop = false, mou = false, z = null;
     let good = !this.fault && (s.key === 'mur' ? kind === 'block' : s.key === 'smash' ? smash : s.key === 'block' || (s.key === 'chop' || s.key === 'drop' ? kind === 'chop' : kind === 'drive' && (s.key !== 'side' || Math.abs(tx) > .25)));
+    if (s.dir && tx * s.dir < .18) good = false; // le doigt descend en diagonale, du côté où la balle doit aller
     if (s.key === 'drop') { const e = this.path.ev.find(e => e.type === 'table'); z = e && e.side < 0 ? -e.z : null; trop = good && !(this.last.drop && z !== null && z <= ZONE); good = good && !trop; }
     if (s.cal === 'd' && good && M.c.length && brut.s > mediane(M.c) * Math.min(.95, .75 + .05 * this.rates())) { good = false; trop = true; }
     if (s.cal === 'f' && good && M.n.length && brut.s < mediane(M.n) * 1.25) { good = false; mou = true; } // « Fort ! » : nettement plus vite que ta frappe d'avant
