@@ -32,7 +32,7 @@ export class Player {
     if (o.menu) { this.p.set(0, 1.36 + Math.sin(t * 1.4) * .02, -1.7); this.rk.rotation.set(-.06, Math.sin(t * .8) * .75, -.32, 'YXZ'); size = 3.3; this.k += (size - this.k) * Math.min(1, dt * 7); this.rk.position.copy(this.p); this.rk.scale.setScalar(this.k); return; }
     if (o.frappe) this.touche = .07; else this.touche -= dt; if (o.prise) { this.pr = o.prise; this.tenue = .22; } else this.tenue -= dt;
     b.set(o.base.x, 1 + Math.sin(t * 1.7) * .008, -1.55);
-    if (o.vise) { const w = o.vise; if (w.reste > .02 || w.manque) { b.set(w.p.x + w.manque, w.manque ? Math.max(w.p.y, TB.H + .2) : w.p.y, w.p.z); T = w.reste - AVANCE; if (w.manque) T = Math.max(.16, T); } else { w.tard ? b.copy(this.p) : b.set(o.balle.x, o.balle.y, Math.max(-2.2, o.balle.z)); T = .07; } }
+    if (o.vise) { const w = o.vise; if (w.reste > .02 || w.manque) { b.set(w.p.x + w.manque, w.manque ? Math.max(w.p.y, TB.H + .2) : w.p.y, w.p.z); T = w.reste - AVANCE; if (w.manque) T = Math.max(.1, T); } else { w.tard ? b.copy(this.p) : b.set(o.balle.x, o.balle.y, Math.max(-2.2, o.balle.z)); T = .07; } }
     else if (this.touche > 0) { b.set(o.balle0.x, o.balle0.y, o.balle0.z); T = .05; } // au contact : la raquette est là d'où part la balle
     else if (o.sert) { b.set(o.balle.x - .1, o.balle.y - .06, -1.55); T = .22; }
     const A = PRISES[this.pr], sens = o.sens || 1; if (o.vise && !o.vise.manque || this.touche > 0) { b.y = Math.max(b.y + A[2], this.pr === 'dessous' ? TB.H + .035 : 0); b.z += A[3]; } // au contact, elle est derrière ou dessous, jamais au-dessus

@@ -22,7 +22,7 @@ export class Game {
   }
   // l'écart entre le moment idéal et le moment où cette main frappe, pour ce type de balle
   retard(w) { const c = this.cal; if (!c) return 0; if (!w.ty) w.ty = typeDe(project(w.p.x, w.p.y, w.p.z, this.aspect).x, this.main); return ((w.high && c.sm ? c.sm.ms : c[w.ty] ? c[w.ty].ms : c.ms) || 0) / 1000; }
-  startTuto(id = null) { this.mode = 'tuto'; this.atelier = id; const m = this.main === 'g' ? -1 : 1; this.cours = id ? ATELIERS[id].pas.map(s => ({ ...s, x: s.x.map(x => s.coup ? x * s.coup * m : x) })) : TUTO; this.essais = []; this.avant = id ? this.cal : null; this.cfg = { ...OPPS[0], id: 'robot', name: 'Le lance-balles', gs: .62 * ARC, tol: 1.1 }; this.try = 0; this.opp.x = 0; this.opp.z = -1.85; this.score = [0, 0]; this.step = 0; this.ok = 0; this.stats = { rally: 0, perfect: 0, smash: 0, cut: 0, wrong: 0, win: 0, lift: 0, hits: 0, faults: {}, points: 0 }; this.cal = null; this.mes = { n: [], f: [], c: [], d: [], a: [], tau: [] }; this.emit('tuto', { step: 0, ok: 0 }); this.nextPoint(); }
+  startTuto(id = null) { this.mode = 'tuto'; this.atelier = id; const m = this.main === 'g' ? -1 : 1; this.cours = id ? ATELIERS[id].pas.map(s => ({ ...s, x: s.x.map(x => s.coup ? x * s.coup * m : x) })) : TUTO; this.essais = []; this.avant = id ? this.cal : null; this.cfg = { ...OPPS[0], id: 'robot', name: 'Le lance-balles', gs: .62 * ARC, tol: 1.1 }; this.try = 0; this.opp.x = 0; this.opp.z = -1.85; this.score = [0, 0]; this.step = 0; this.ok = 0; this.stats = { rally: 0, perfect: 0, smash: 0, cut: 0, wrong: 0, win: 0, lift: 0, hits: 0, faults: {}, points: 0 }; this.cal = null; this.ratees = 0; this.mes = { n: [], f: [], c: [], d: [], a: [], tau: [] }; this.emit('tuto', { step: 0, ok: 0 }); this.nextPoint(); }
   server() { const n = this.score[0] + this.score[1], d = Math.min(...this.score) >= CFG.target - 1; return (this.first + (d ? n : n >> 1)) % 2; }
   nextPoint() { this.subis = 0;
     this.guess = null; this.blk = 0; this.dc = 0; this.rally = 0; this.path = null; this.plan = null; this.trail0 = 0; this.wait = null; this.pend = null; this.buf = null; { const q = this.mode === 'match' && this.hist ? this.predict() : null; this.oppGoal = { x: q && q.habit ? q.x * .35 * q.k * this.cfg.read : 0, z: this.cfg.bz }; }
@@ -54,8 +54,8 @@ export class Game {
     if (rate) v.y *= .45; // trop de blocs de suite : elle finit dans le filet
     return v;
   }
-  arret(p, ms) { // le doigt a glissé jusqu'à la balle et s'y est arrêté : la raquette est posée, ce n'est pas une frappe de côté
-    if (!p.g || Math.abs(p.g.y) > Math.abs(p.g.x)) return; const a = this.tr, l = a.length - 1; if (l < 2) return; let i = l; while (i > 0 && ms - a[i][0] < 30) i--;
+  arret(p, ms) { // le doigt a glissé jusqu'à la balle et s'y est arrêté : la raquette est posée, ce n'est pas une frappe de côté. Une diagonale, elle, reste une frappe
+    if (!p.g || !plat(p.g)) return; const a = this.tr, l = a.length - 1; if (l < 2) return; let i = l; while (i > 0 && ms - a[i][0] < 30) i--;
     const d = Math.max(.008, (a[l][0] - a[i][0]) / 1000), v = Math.abs(a[l][1] - a[i][1]) / d, au = (a[l][1] - p.bx) * Math.sign(p.g.x); if (v < .6 && au < .075) { p.cote = false; p.vers = null; p.pose = true; }
   }
   allure() { const r = this.rally; return 1 + Math.min(.16, r * .012) + (this.mode === 'match' ? clamp((r - 12) * .02, 0, .5) : 0); } // après 12 frappes, l'échange s'emballe
@@ -218,7 +218,7 @@ export class Game {
     if (s.cal === 'f' && good && M.n.length && brut.s < mediane(M.n) * 1.25) { good = false; mou = true; } // « Fort ! » : nettement plus vite que ta frappe d'avant
     if (s.cal && (good || mou)) M[s.cal].push(s.cal === 'a' ? Math.atan2(Math.abs(brut.x), Math.abs(brut.y) + 1e-6) : brut.s); if (kind === 'drive' && !plat(brut) && Math.abs(tau) < .1) M.tau.push(tau); if (this.atelier) this.essais.push({ kind, drop: this.last.drop, smash, q, tau: tau / this.cfg.gs * 1000, ok: good, p: g.s });
     this.try = (this.try || 0) + 1; if (good) this.ok++; this.emit('tuto', { step: this.step, ok: this.ok, good, trop, mou, z });
-    if (this.ok >= s.n || this.try >= Math.max(7, s.n + 4)) { this.try = 0; this.step++; this.ok = 0; this.stepUp = true; const t = this.cours[this.step]; if (this.atelier) { if (!t) { this.cal = atelier(this.avant, this.atelier, M, this.cfg.gs); this.emit('regle', this.cal); } } else if (t && t.key === 'drop') { this.cal = reglage(M, this.cfg.gs); this.emit('regle', this.cal); } }
+    if (this.ok >= s.n || this.try >= Math.max(7, s.n + 4)) { if (this.ok < s.n) this.ratees = (this.ratees || 0) + 1; this.try = 0; this.step++; this.ok = 0; this.stepUp = true; const t = this.cours[this.step]; if (this.atelier) { if (!t) { this.cal = atelier(this.avant, this.atelier, M, this.cfg.gs); this.emit('regle', this.cal); } } else if (t && t.key === 'drop') { this.cal = reglage(M, this.cfg.gs); this.emit('regle', this.cal); } }
   }
   // --- l'adversaire : il décide dès ma frappe s'il peut y être ---
   endPoint(who, why) {
@@ -230,7 +230,7 @@ export class Game {
     this.tNext = this.t + 1.15; this.tip = null; this.emit('point', { who, why, label, tip, fin: who === 1 && (why === 'missed' || (tip === 'flood' && (this.finCause === 'contre' || this.finCause === 'attaque'))) ? (this.finCause === 'contre' || this.finCause === 'attaque' ? this.finCause : this.fin) : null, puis: this.fin === 'smash', side: this.finSide, alt: this.finAlt, rally: this.rally, score: [...this.score] });
   }
   afterPoint() {
-    if (this.mode === 'tuto') { if (this.stepUp) { this.stepUp = false; if (this.step >= this.cours.length) { this.state = 'over'; this.emit('tutoend', { atelier: this.atelier, essais: this.essais }); return; } this.emit('tuto', { step: this.step, ok: 0 }); } this.last = null; this.nextPoint(); return; }
+    if (this.mode === 'tuto') { if (this.stepUp) { this.stepUp = false; if (this.step >= this.cours.length) { this.state = 'over'; this.emit('tutoend', { atelier: this.atelier, essais: this.essais, ratees: this.ratees }); return; } this.emit('tuto', { step: this.step, ok: 0 }); } this.last = null; this.nextPoint(); return; }
     const [a, b] = this.score; if ((Math.max(a, b) >= (this.cible || CFG.target) && Math.abs(a - b) >= 2) || (this.plafond && Math.max(a, b) >= this.plafond)) { this.state = 'over'; this.emit('end', { win: a > b, score: [a, b], stats: this.stats }); return; } this.nextPoint();
   }
   isMatchPoint() { const [a, b] = this.score || [0, 0], T = (this.cible || CFG.target) - 1; return a >= T && a > b ? 0 : b >= T && b > a ? 1 : -1; }

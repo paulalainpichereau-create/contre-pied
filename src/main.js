@@ -4,12 +4,12 @@ import { TB, CAM, CFG } from './physics/constants.js';
 import { project, unproject } from './physics/projection.js';
 import { $, sv } from './ui/sauvegarde.js';
 import { E } from './ui/etat.js';
-import { crowdG } from './ui/audio.js';
+import { crowdG, SFX } from './ui/audio.js';
 import { app, v3, R, S, cam, spot, key, net, salleLarge, placeLogos } from './render/scene.js';
 import { ball, blob, TN, tG, tP, tC, trail, spinCol, me, myR, hero, ringA, ringB, zone, PN, pG, pP, pV } from './render/effets.js';
 import { foule, vitFoule, fouleLarge } from './render/foule.js';
 import { G } from './ui/partie.js';
-import { txt, hint } from './ui/messages.js';
+import { msg, txt, hint } from './ui/messages.js';
 import { OFF, GAIN } from './input/doigt.js';
 import { duo, P2P, codeOf, duoOpen, netTick } from './net/liaison.js';
 import { home, rondUI, sndUI } from './ui/menus.js';
@@ -41,7 +41,8 @@ function frame(now) {
 function step(dt, now) {
   netTick(now);
   if (G.mode === 'duel' && !$('#rev').hidden) { txt($('#r1'), $('#e1').textContent); $('#r1').disabled = $('#e1').disabled; }
-  const play = E.scr === 'play'; if (play) G.avance(dt, performance.now()); const live = E.scr === 'pause' ? 0 : dt, sdt = live * (G.pend ? .15 : 1);
+  const gel = E.scr === 'play' && E.gel > 0; if (gel) { const n = Math.ceil(E.gel / .6 - 1e-6); E.gel -= dt; if (n !== E.gn) { E.gn = n; msg(String(n), '', .6); SFX.table(); } if (E.gel <= 0) { E.gel = E.gn = 0; if (duo.salle) duo.salle.envoie({ k: 'pause', v: 0 }); } }
+  const play = E.scr === 'play' && !gel; if (play) G.avance(dt, performance.now()); const live = E.scr === 'pause' || gel ? 0 : dt, sdt = live * (G.pend ? .15 : 1);
   if (E.hintT > 0 && (E.hintT -= dt) <= 0 && G.state !== 'myserve') hint('');
   // caméra
   if (E.scr === 'gear' || E.scr === 'duo') { const c = G.aspect < 1.9; hero.scale.setScalar(c ? 2.05 : 2.7); hero.position.y = c ? 1.47 : 1.56; } if (E.scr === 'gear' || E.scr === 'duo') hero.rotation.set(-.06, Math.sin(now / 1000 * .8) * .8, -.32, 'YXZ');
@@ -53,7 +54,7 @@ function step(dt, now) {
   const vu = G.vue(), b = vu.b, on = E.scr === 'play' || E.scr === 'pause';
   { const v = E.scr === 'org' ? 1 : E.scr === 'home' && $('#home').classList.contains('hab') ? 2 : 0; if (v !== E.vo) { E.vo = v; E.voH = 0; } if (v && E.voH !== Hh + Lg / 1e4) { E.voH = Hh + Lg / 1e4; v === 1 ? cam.setViewOffset(Lg, Hh, 0, Hh * .3, Lg, Hh) : cam.setViewOffset(Lg, Hh, -W * .23, -Hh * .015, Lg, Hh); } /* toujours la largeur de l'image, sinon la vue s'étire sur écran large */ else if (!v && cam.view && cam.view.enabled) cam.clearViewOffset(); }
   if (E.foe) { let vise = null; const base = G.mode === 'duel' ? { x: Math.max(-.5, Math.min(.5, -G.remote.x)) } : { x: G.opp.x };
-    if (on && G.by === 0 && G.state === 'rally' && !G.fault) { const c = G.mode === 'voir' ? G.arrive : G.mode === 'duel' ? G.goal : G.plan; if (c && c.p) { const reste = Math.max(0, (c.tc - G.t) / Math.max(.2, G.vit || 1)); let manque = 0; if (G.mode === 'match' && c.kind !== 'hit') manque = c.p.x < G.opp.x ? .42 : -.42; else if (G.robot) manque = .42 * (G.remote.l || 0); else if (G.mode === 'duel') { const e = -G.remote.x - c.p.x; if (E.foeLoin !== G.path && Math.abs(e) > .7 && reste < .04) E.foeLoin = G.path; if (E.foeLoin === G.path) manque = Math.sign(e) * .42; } vise = { p: c.p, reste, manque, tard: G.t - c.tc > .16, sp: c.sp }; } } // main trop loin quand la balle arrive : on voit qu'elle est restée à côté
+    if (on && G.by === 0 && G.state === 'rally' && !G.fault) { const c = G.mode === 'voir' ? G.arrive : G.mode === 'duel' ? G.goal : G.plan; if (c && c.p) { const reste = Math.max(0, (c.tc - G.t) / Math.max(.2, G.vit || 1)); let manque = 0; if (G.mode === 'match' && c.kind !== 'hit') manque = c.p.x < G.opp.x ? .42 : -.42; else if (G.robot) manque = .34 * (G.remote.l || 0); else if (G.mode === 'duel') { const e = -G.remote.x - c.p.x; if (E.foeLoin !== G.path && Math.abs(e) > .7 && reste < .04) E.foeLoin = G.path; if (E.foeLoin === G.path) manque = Math.sign(e) * .42; } vise = { p: c.p, reste, manque, tard: G.t - c.tc > .16, sp: c.sp }; } } // main trop loin quand la balle arrive : on voit qu'elle est restée à côté
     const joue = G.by === 1 && G.state === 'rally', frappe = joue && E.foePath !== G.path; if (frappe) E.foeP = { ...b }; E.foePath = G.path;
     E.foe.update(sdt, { base, prise: frappe ? prise(E.foeP, G.spinIn) : vise && vise.reste < .3 ? prise(vise.p, vise.sp) : null, sens: (vise ? vise.p.x : b.x) < (E.foe.p ? E.foe.p.x : 0) ? -1 : 1, balle: b, balle0: E.foeP || b, vise, frappe, sert: on && G.state === 'oppserve', menu: !on && (E.scr === 'home' || E.scr === 'gear' || E.scr === 'duo') }); }
   // balle, ombre, traînée

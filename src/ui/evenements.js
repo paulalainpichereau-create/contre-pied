@@ -39,6 +39,6 @@ export function onEv(k, d) {
   else if (k === 'tuto') { const s = G.cours[d.step]; if (s) { txt($('#ral'), `${d.step + 1}/${G.cours.length}`); $('#ral').classList.toggle('on', !G.atelier); hint(d.trop ? 'Plus doux' : d.mou ? 'Plus fort' : s.text, '●'.repeat(Math.min(d.ok, s.n)) + '○'.repeat(Math.max(0, s.n - d.ok))); if (d.good) SFX.ok(); if (d.z) setTimeout(() => quick(Math.round(d.z * 100) + ' cm du filet', d.good ? '#ffd23f' : '#e3e5ea', { x: -.3, y: 1.1, z: -.3 }), 420); } }
   else if (k === 'regle') { E.calAv = sv.cal ? { ...sv.cal } : {}; sv.cal = d; save(); track('regle', d || {}); }
   else if (k === 'tutoend' && d && d.atelier) { hint(''); $('#ral').classList.remove('on'); msg('Terminé', '', 1.2, '#ffd23f'); SFX.ok(); finAtelier(d.atelier, d.essais); }
-  else if (k === 'tutoend') { sv.tuto = true; track('tuto', { s: Math.round((performance.now() - E.t0) / 1000) }); hint(''); $('#ral').classList.remove('on'); msg('C’est réglé', '', 1.8, '#ffd23f'); SFX.crowd(.8); setTimeout(() => { if (E.scr === 'play' && G.mode === 'tuto') home(); }, 2300); }
+  else if (k === 'tutoend') { sv.tuto = true; track('tuto', { s: Math.round((performance.now() - E.t0) / 1000) }); hint(''); $('#ral').classList.remove('on'); msg(d && d.ratees ? 'Terminé' : 'C’est réglé', '', 1.8, '#ffd23f'); SFX.crowd(.8); setTimeout(() => { if (E.scr === 'play' && G.mode === 'tuto') home(); }, 2300); }
   else if (k === 'end') setTimeout(() => { if (E.scr === 'play') G.mode === 'duel' ? duelEnd(d) : endScreen(d); }, 500);
 }
