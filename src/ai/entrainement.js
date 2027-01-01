@@ -4,9 +4,9 @@
 // cal : ce que la leçon mesure ; vise : la vitesse « type » que le jeu lui prête, pour que le coup réussisse quelle que soit la main
 export const TUTO = [ // la découverte : tous les gestes, une fois
   { key: 'block', n: 2, text: 'Pose', spin: 0, x: [-.3, .35] },
-  { key: 'drive', n: 3, text: 'Frappe', spin: 0, x: [.2, -.2], cal: 'n', vise: 2.2 },
-  { key: 'drive', n: 2, text: 'Fort !', spin: 0, x: [-.15, .2], cal: 'f', vise: 2.9 },
-  { key: 'side', n: 2, text: 'En diagonale', spin: 0, x: [0, .1] },
+  { key: 'drive', n: 3, text: '↑ Frappe', spin: 0, x: [.2, -.2], cal: 'n', vise: 2.2 },
+  { key: 'drive', n: 2, text: '↑ Fort !', spin: 0, x: [-.15, .2], cal: 'f', vise: 2.9 },
+  { key: 'side', n: 2, text: '↗ En diagonale', spin: 0, x: [0, .1] },
   { key: 'lift', n: 2, text: '↑ Remonte', spin: -.6, x: [.1, -.25] },
   { key: 'chop', n: 2, text: '↓ Tranche', spin: 0, x: [.15, -.1], cal: 'c', vise: 3.7 },
   { key: 'chop', n: 3, text: '↓ Tout doux', spin: 0, x: [-.1, .2], cal: 'd', vise: 1.4 },
@@ -14,13 +14,13 @@ export const TUTO = [ // la découverte : tous les gestes, une fois
 ];
 // Un atelier par type de frappe. `coup` : +1 la balle arrive côté coup droit, -1 côté revers. Chacun mesure ta main, puis règle ce type de frappe, et lui seul
 const fond = coup => [
-  { key: 'drive', coup, n: 5, text: 'Frappe', spin: 0, x: [.32, .44, .38], cal: 'n', vise: 2.2 },
-  { key: 'drive', coup, n: 4, text: 'Fort !', spin: 0, x: [.36, .42], cal: 'f', vise: 2.9 }];
+  { key: 'drive', coup, n: 5, text: '↑ Frappe', spin: 0, x: [.32, .44, .38], cal: 'n', vise: 2.2 },
+  { key: 'drive', coup, n: 4, text: '↑ Fort !', spin: 0, x: [.36, .42], cal: 'f', vise: 2.9 }];
 export const ATELIERS = {
   cd: { nom: 'Coup droit', pas: fond(1) },
   rv: { nom: 'Revers', pas: fond(-1) },
   ef: { nom: 'Effet', pas: [
-    { key: 'side', n: 5, text: 'En diagonale', spin: 0, x: [0, .12, -.12], cal: 'a', vise: 2.2 },
+    { key: 'side', n: 5, text: '↗ En diagonale', spin: 0, x: [0, .12, -.12], cal: 'a', vise: 2.2 },
     { key: 'drive', n: 4, text: 'Elle dévie', spin: .1, cote: [.95, -.95], x: [-.12, .12] }] },
   li: { nom: 'Lift', pas: [{ key: 'lift', n: 7, text: '↑ Remonte', spin: -.7, x: [.15, -.25, 0] }] },
   cp: { nom: 'Coupée', pas: [{ key: 'chop', n: 6, text: '↓ Tranche', spin: 0, x: [.15, -.15, 0], cal: 'c', vise: 3.7 }] },

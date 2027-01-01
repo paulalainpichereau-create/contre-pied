@@ -134,7 +134,7 @@ export class Game {
     const monte = g.s > CFG.swipe && !plat(g) && g.y > 0; // un vrai geste est en cours : on le laisse traverser la balle au lieu de le couper en bloc
     if (monte && tau >= .15 && this.held() && d < T * 1.15) return this.contact(tau, g, bx, by, p, ms);
     if (this.held() && tau >= .06 && !monte && d < T * 1.15 && this.versBalle(ms, p)) { this.loin = true; this.contact(tau, { x: 0, y: 0, s: 0 }, bx, by, p, ms); this.pend.vers = g; return; } // tendu au maximum : la raquette touche quand même
-    if ((this.fin === 'smash' && this.mode === 'match' && this.subis > 3 && tau > .06) || this.t > Math.max(w.tL, w.tc + CFG.late * Math.max(.92, tol)) || this.t > w.tMax) { this.wait = null; this.fault = { mine: true, t: Math.max(this.t, w.tEnd), why: this.r.down ? 'missed' : 'nofinger' }; }
+    if ((this.fin === 'smash' && this.mode === 'match' && this.subis > 3 && tau > .06) || this.t > Math.max(w.tL, w.tc + CFG.late * Math.max(.92, tol)) || this.t > w.tMax) { this.ecart = Math.abs(p.x - this.r.x); this.wait = null; this.fault = { mine: true, t: Math.max(this.t, w.tEnd), why: this.r.down ? 'missed' : 'nofinger' }; }
   }
   versBalle(ms, p) { const a = this.tr, l = a.length - 1; let i = l; while (i > 0 && ms - a[i][0] < 220) i--; return l > 0 && Math.hypot(a[i][1] - p.x, a[i][2] - p.y) - Math.hypot(a[l][1] - p.x, a[l][2] - p.y) > .05; } // le doigt s'en rapproche vraiment
   contact(tau, g, rx, ry, p, ms, cote = false) { this.pend = { ms, g, tau, cote, bx: p.x, off: p.x - rx, w: this.wait, wide: this.wideK(p.x), dx: p.x - rx, dy: p.y - ry }; this.emit('contact', { x: this.ball.x, y: this.ball.y, z: this.ball.z }); }
@@ -197,6 +197,7 @@ export class Game {
       if (kind === 'drive' && !smash && p > pmax && !rush) { p = pmax; T = lerp(.56, .30, p); } if (kind === 'drive' && !derriere) T *= (b.z + d) / (b.z + 1); // la profondeur suit le geste : force, moment, hauteur de la balle, point de contact. Plus court ne veut pas dire plus lent d += (q ? 0 : Math.max(0, over - .1) * .5) + this.g() * .012 * st; if (over > .2) whyTip = 'overpower'; else if (wild) whyTip = 'force'; else if (!q) whyTip = tau < 0 ? 'early' : 'late';
       this.blk = sauve ? this.blk || 0 : kind === 'block' ? (this.blk || 0) + 1 : soft || (kind === 'drive' && p < .3) || popped ? (this.blk || 0) + .5 : 0; const lim = this.cfg.gs < .8 * ARC ? 6 : 2; if (this.blk >= lim && this.mode !== 'tuto') this.emit('passif', { bloc: kind === 'block' }); if (this.blk > lim && this.mode !== 'duel' && this.rnd() < (kind === 'block' ? .42 * (1 - .15 * gt) : .13) * (this.blk - lim)) { whyTip = kind === 'block' ? 'passive' : 'flood'; if (this.mode === 'match' && this.cfg.kill && this.rnd() < this.cfg.kill) kill = true; else if (kind === 'block') rate = true; else d += .55; } if (inc.t < -.3 && kind !== 'chop') { const lift = clamp(Math.max(0, g.y) / 2.5, 0, 1), def = Math.max(0, -inc.t * .8 * (1 + .25 * ge) - lift - (q ? .3 : .1)); if (def > .05) { whyTip = 'lift'; if (q) { clear = .02; T = Math.max(T, .5); } else clear = -.05 - def * .12; } else if (kind === 'drive') this.stats.lift++; }
     }
+    if (this.faute) { rate = false; if (this.faute === 'net') clear = -.22; else d += .6; this.faute = null; } // un bot débordé de peu touche la balle, mais la met dehors
     if (kill) { d = .85; T = .66; clear = .34; tx *= .5; sp = { t: .1, s: 0 }; }
     let v = kind === 'block' ? this.amorti(b, clamp(tx, -.9, .9), d, T, sp, Math.max(clear, .02), Math.min(.92, CFG.rebond * (1 + .06 * gv - .04 * gt)), rate, prof) : solve(b, clamp(tx, -.9, .9), -d, T, sp, Math.max(clear, .02));
     if (clear < 0) { // la balle coupée retombe : trajectoire abaissée sous la bande
@@ -213,7 +214,7 @@ export class Game {
   tutoHit(kind, g, tx, brut, tau, q, smash) {
     const s = this.cours[this.step]; if (!s) return; const M = this.mes; let trop = false, mou = false, z = null;
     let good = !this.fault && (s.key === 'mur' ? kind === 'block' : s.key === 'smash' ? smash : s.key === 'block' || (s.key === 'chop' || s.key === 'drop' ? kind === 'chop' : kind === 'drive' && (s.key !== 'side' || Math.abs(tx) > .3)));
-    if (s.key === 'drop') { const e = this.path.ev.find(e => e.type === 'table'); z = e && e.side < 0 ? -e.z : null; good = good && this.last.drop && z !== null && z <= ZONE; }
+    if (s.key === 'drop') { const e = this.path.ev.find(e => e.type === 'table'); z = e && e.side < 0 ? -e.z : null; trop = good && !(this.last.drop && z !== null && z <= ZONE); good = good && !trop; }
     if (s.cal === 'd' && good && M.c.length && brut.s > mediane(M.c) * Math.min(.95, .75 + .05 * this.rates())) { good = false; trop = true; }
     if (s.cal === 'f' && good && M.n.length && brut.s < mediane(M.n) * 1.25) { good = false; mou = true; } // « Fort ! » : nettement plus vite que ta frappe d'avant
     if (s.cal && (good || mou)) M[s.cal].push(s.cal === 'a' ? Math.atan2(Math.abs(brut.x), Math.abs(brut.y) + 1e-6) : brut.s); if (kind === 'drive' && !plat(brut) && Math.abs(tau) < .1) M.tau.push(tau); if (this.atelier) this.essais.push({ kind, drop: this.last.drop, smash, q, tau: tau / this.cfg.gs * 1000, ok: good, p: g.s });

@@ -41,7 +41,7 @@ function frame(now) {
 function step(dt, now) {
   netTick(now);
   if (G.mode === 'duel' && !$('#rev').hidden) { txt($('#r1'), $('#e1').textContent); $('#r1').disabled = $('#e1').disabled; }
-  const gel = E.scr === 'play' && E.gel > 0; if (gel) { const n = Math.ceil(E.gel / .6 - 1e-6); E.gel -= dt; if (n !== E.gn) { E.gn = n; msg(String(n), '', .6); SFX.table(); } if (E.gel <= 0) { E.gel = E.gn = 0; if (duo.salle) duo.salle.envoie({ k: 'pause', v: 0 }); } }
+  const gel = E.scr === 'play' && E.gel > 0; if (gel) { const n = Math.ceil(E.gel / .6 - 1e-6); E.gel -= dt; if (n !== E.gn) { E.gn = n; msg(String(n), '', .6); SFX.table(); } if (E.gel <= 0) { E.gel = E.gn = 0; if (E.pzA && G.decalage) G.decalage(performance.now() - E.pzA); E.pzA = 0; if (duo.salle) duo.salle.envoie({ k: 'pause', v: 0 }); } }
   const play = E.scr === 'play' && !gel; if (play) G.avance(dt, performance.now()); const live = E.scr === 'pause' || gel ? 0 : dt, sdt = live * (G.pend ? .15 : 1);
   if (E.hintT > 0 && (E.hintT -= dt) <= 0 && G.state !== 'myserve') hint('');
   // caméra

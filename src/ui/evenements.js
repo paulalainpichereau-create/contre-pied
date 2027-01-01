@@ -31,12 +31,12 @@ export function onEv(k, d) {
   else if (k === 'point') {
     if (!d.tuto) { $('#ral').classList.remove('on'); hint(''); } if (d.tuto) { if (d.who === 1) msg(WHY[d.why] || '', '', .8); return; }
     if (d.who === 1 && (d.why === 'missed' || d.why === 'nofinger')) ratee(d.why);
-    E.J.points.push({ who: d.who, why: d.why, label: d.label, fin: d.fin || null, r: d.rally }); scoreUI(); const e = $('#s' + d.who); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop');
+    E.J.points.push({ who: d.who, why: d.why, label: d.label, fin: d.fin || null, r: d.rally, ec: G.ecart }); scoreUI(); const e = $('#s' + d.who); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop');
     if (d.who === 0) { const v = d.label === 'oppfault' ? .35 + Math.min(.4, d.rally * .025) : .8 + Math.min(.6, d.rally * .03); SFX.crowd(v); joie(Math.min(1, v), 1 + v * .6); if (d.label !== 'oppfault') buzz([20, 40, 30]); }
     else { const kill = d.why === 'missed' && G.inP > .6; if (d.fin === 'contre') E.luK = d.alt ? 'alt' : d.side === 2 ? 'centre' : d.side ? 'coin' : ''; cause(d); /* compté pour le conseil d'après-match */ { const beau = d.fin || kill; SFX.ooh(beau ? 1 : .7); SFX.crowd(beau ? .4 : .12); if (beau) joie(.3, 1); buzz(beau ? 70 : 30); } }
     track('point', { o: G.cfg.id, who: d.who, why: d.why, tip: d.tip, r: d.rally });
   }
-  else if (k === 'tuto') { const s = G.cours[d.step]; if (s) { txt($('#ral'), `${d.step + 1}/${G.cours.length}`); $('#ral').classList.toggle('on', !G.atelier); hint(d.trop ? 'Plus doux' : d.mou ? 'Plus fort' : s.text, '●'.repeat(Math.min(d.ok, s.n)) + '○'.repeat(Math.max(0, s.n - d.ok))); if (d.good) SFX.ok(); if (d.z) setTimeout(() => quick(Math.round(d.z * 100) + ' cm du filet', d.good ? '#ffd23f' : '#e3e5ea', { x: -.3, y: 1.1, z: -.3 }), 420); } }
+  else if (k === 'tuto') { const s = G.cours[d.step]; if (s) { txt($('#ral'), `${d.step + 1}/${G.cours.length}`); $('#ral').classList.toggle('on', !G.atelier); hint(d.trop ? '↓ Plus doux' : d.mou ? '↑ Plus fort' : s.text, '●'.repeat(Math.min(d.ok, s.n)) + '○'.repeat(Math.max(0, s.n - d.ok))); if (d.good) SFX.ok(); if (d.z) setTimeout(() => quick(Math.round(d.z * 100) + ' cm du filet', d.good ? '#ffd23f' : '#e3e5ea', { x: -.3, y: 1.1, z: -.3 }), 420); } }
   else if (k === 'regle') { E.calAv = sv.cal ? { ...sv.cal } : {}; sv.cal = d; save(); track('regle', d || {}); }
   else if (k === 'tutoend' && d && d.atelier) { hint(''); $('#ral').classList.remove('on'); msg('Terminé', '', 1.2, '#ffd23f'); SFX.ok(); finAtelier(d.atelier, d.essais); }
   else if (k === 'tutoend') { sv.tuto = true; track('tuto', { s: Math.round((performance.now() - E.t0) / 1000) }); hint(''); $('#ral').classList.remove('on'); msg(d && d.ratees ? 'Terminé' : 'C’est réglé', '', 1.8, '#ffd23f'); SFX.crowd(.8); setTimeout(() => { if (E.scr === 'play' && G.mode === 'tuto') home(); }, 2300); }

@@ -33,6 +33,7 @@ export class Duel extends Game {
     return (this.kVol = heat * g.real / (g.real / g.k + this.rtt / 1000 + CFG.tReponse)) * (g.vite ? 1.7 : 1) * clamp(1 - (this.t - g.tc - .5) / .3, 0, 1); }
   avance(dt, ms) { if (this.mode !== 'voir') return super.avance(dt, ms); if (this.joueur) this.joueur(dt, ms); } // spectateur : le match est déjà joué, on l'affiche
   update(dt, ms) { this.now = ms; if (this.mode === 'duel') this.pump(ms); super.update(dt, ms); }
+  decalage(d) { for (const k of ['tSent', 'tRecv']) if (this[k]) this[k] += d; if (this.rx && this.rx.q) this.rx.q += d; } // après une pause : sa durée n'est pas du retard de réseau
   hear(m) { if (m && typeof m === 'object' && m.n > this.seen && (!this.rx || m.n > this.rx.n)) this.rx = m; }
   // sa réponse arrive souvent un instant avant que la balle affichée n'atteigne sa raquette : on laisse la balle finir sa course, un peu plus vite, et le contact se fait au bon endroit. Au plus 150 ms
   approche(m, ms) {
