@@ -34,3 +34,9 @@ export function atelier(cal, id, M, gs) { // ce qu'un atelier vient de mesurer n
   else if (id === 'ef') { if (M.a.length < 3) return cal; r.va = clamp(.8 / mediane(M.a), .6, 1.3); } // ta diagonale naturelle vise le coin, ni dehors ni au milieu
   else return cal; return { ms: 0, ...r }; }
 export const plat = g => Math.abs(g.y) < .5 * Math.abs(g.x); // le doigt court sur le côté : il rejoint la balle, il ne frappe pas
+// ===== VISÉE : chaque degré compte, du geste tout droit (au milieu) au geste presque à plat (dans le coin). Rend où la balle doit tomber, en mètres depuis le milieu de la table =====
+export const COIN = .67; // la table s'arrête à .76
+const PLEIN = 1.48; // 85° : au-delà, c'est le coin
+export function vise(g, cal) { const a = Math.atan2(g.x, Math.abs(g.y) + 1e-6); if (cal && cal.brut) return clamp(Math.sin(a) * .92, -.62, .62); // les bots visent avec leur propre règle
+  const bas = g.y < -CFG.bas * g.s, coin = bas ? .8 : cal && cal.va ? clamp(.8 / cal.va, .7, PLEIN) : PLEIN; // un geste qui coupe ne peut pas être à plat : son éventail est plus étroit ; et ta diagonale d'entraînement, si tu l'as réglée, vise le coin
+  return clamp(a / coin, -1, 1) * COIN; }

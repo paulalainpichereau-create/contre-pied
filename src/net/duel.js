@@ -24,8 +24,8 @@ export class Duel extends Game {
     this.msg({ k: 's', p: [b.p.x, b.p.y, b.p.z].map(r4), v: [b.v.x, b.v.y, b.v.z].map(r4), sp: [r4(sp.t), r4(sp.s)], sv: this.isServe ? 1 : 0, f: this.fault ? [r4(this.fault.t), this.fault.why] : 0, pw: r4(Math.min(1, pw)), sm: sm ? 1 : 0, ...(this.contre && !this.isServe ? { c: this.contre } : {}), dt: Math.round(this.now - (this.tRecv || this.now)), r: this.rally });
     this.tSent = this.now; this.goal = w ? { tc: w.tc, p: w.p, ...this.pace(this.path, w, sm, pw, this.robot ? null : project(-this.remote.x, 1, CFG.zc, 2.16).x) } : null; }
   launch(by, p, v, sp) {
-    if (by === 0 && this.mode === 'duel') for (let i = 0; i < 4; i++) { // jamais au ras de l'écran de l'autre
-      const pa = simulate(p, v, sp, 1.9), e = pa.ev.filter(e => e.type === 'table' && e.side < 0)[0]; if (!e || Math.abs(e.x) > TB.W) break; const t = firstZ(pa, CFG.zc, -1, e.t); if (t > 1.9) break; const x = pa.at(t).x; if (Math.abs(x) <= .7) break; v = { ...v, x: v.x - Math.sign(x) * (Math.abs(x) - .66) / t }; }
+    const large = this.cal && this.cal.brut ? .7 : this.robot ? 1 : .78; if (by === 0 && this.mode === 'duel') for (let i = 0; i < 4; i++) { // jamais au ras de l'écran de l'autre
+      const pa = simulate(p, v, sp, 1.9), e = pa.ev.filter(e => e.type === 'table' && e.side < 0)[0]; if (!e || Math.abs(e.x) > TB.W) break; const t = firstZ(pa, CFG.zc, -1, e.t); if (t > 1.9) break; const x = pa.at(t).x; if (Math.abs(x) <= large) break; v = { ...v, x: v.x - Math.sign(x) * (Math.abs(x) - large + .04) / t }; }
     this.launched = { p, v }; return super.launch(by, p, v, sp); }
   rate() { if (this.mode === 'duel' && this.state === 'point' && this.by === 0) return this.kVol || 1; // le point est fini, la balle continue du même pas
     if (this.mode !== 'duel' || this.state !== 'rally' || !this.path) return 1; const heat = 1 + .3 * this.heat(); if (this.by === 1) return (this.inK || 1) * heat;

@@ -1,7 +1,7 @@
 trajectoires b182e8b0a5ee32dd
-milo 11-0 f01e1e15b7af64a5
-ada 11-7 2ac5e5e424a5cfd0
-teo 11-9 4442f924f47ef8b8
-suri 11-8 0f9b69571dd3a8ac
-viktor 11-8 9787055e1c743db8
-iris 9-11 ff21c59fb40180d0
+milo 11-6 8fb24723ff5b0cff
+ada 4-11 5c39cd30c486deed
+teo 8-11 a54c33107ebe46fe
+suri 10-12 321d12eddfaa2205
+viktor 9-11 2cc26a25f039d8a9
+iris 8-11 9edfe28c225cc738

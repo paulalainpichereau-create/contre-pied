@@ -2,7 +2,7 @@ import { clamp, lerp, hasard } from './outils.js';
 import { TB, CAM, CFG, gearSum, ZONE, SERVICE, ARC } from './constants.js';
 import { project } from './projection.js';
 import { simulate, flight, solve, solveServe, firstZ } from './trajectoire.js';
-import { mediane, reglage, atelier, normal, plat, typeDe } from './geste.js';
+import { mediane, reglage, atelier, normal, plat, typeDe, vise, COIN } from './geste.js';
 import { OPPS, GOLD } from '../ai/adversaires.js';
 import { TUTO, ATELIERS } from '../ai/entrainement.js';
 import { CERVEAU } from '../ai/cerveau.js';
@@ -173,7 +173,7 @@ export class Game {
     const course = (plat(g) && !o.cote) || !!o.pose;
     if (loin || course || (s < CFG.swipe * .75 && !(s > .45 && g.y < -.75 * s))) { kind = 'block'; p = .12; sp = { t: clamp(.15 + inc.t * -.15, -.2, .3), s: 0 }; tx = clamp(o.off * 2.4, -.35, .35) + this.g() * .12; d = .86; T = .44; clear = .04; prof = clamp(.6 * o.dy + .3 * ((this.inP || 0) - .5) + .3 * clamp((s - .6) / 3, 0, 1) - .15 * clamp(tau, -.2, .2) / .1, -.2, .3); d += .5 * prof; const vg = o.vers || (course && s > CFG.swipe * 1.4 ? g : null); if (vg && vg.s > CFG.swipe && Math.abs(vg.x) > .4 * vg.s) tx = vg.x / vg.s * .42 + this.g() * .06; if (loin) { soft = true; clear = .22; T = .56; } }
     else {
-      p = clamp((s - CFG.swipe * .75) / 3.2, 0, 1); prof = clamp(-.24 + .34 * (s - .6) / 3.1 - 1.1 * tau + .5 * o.dy + .2 * ((this.inP || 0) - .5) + .5 * (b.y - .95), -.32, .21); const a = Math.atan2(g.x, Math.abs(g.y) + 1e-6) * (this.cal && this.cal.va || 1); tx = clamp(Math.sin(a) * .92, -.62, .62); aim = course ? null : tx; // un geste à plat court après la balle, il ne vise pas
+      p = clamp((s - CFG.swipe * .75) / 3.2, 0, 1); prof = clamp(-.24 + .34 * (s - .6) / 3.1 - 1.1 * tau + .5 * o.dy + .2 * ((this.inP || 0) - .5) + .5 * (b.y - .95), -.32, .21); tx = vise(g, this.cal); aim = course ? null : tx; // un geste à plat court après la balle, il ne vise pas
      
       if (g.y < -CFG.bas * s) { // vers le bas : geste doux = amortie, geste appuyé = balle coupée longue
         kind = 'chop'; drop = s < CFG.dropS;
@@ -198,7 +198,7 @@ export class Game {
     const fort = clamp((s - CFG.swipe * .75) / 3.2, 0, 1); if (this.lache) { this.lache = false; if (kind === 'block') rate = true; else d += .6; whyTip = 'flood'; }
     {
       const wild = kind === 'drive' && !q && fort > .72 && !haute ? .22 + (fort - .72) * 1.7 + Math.max(0, -prof) : 0; d += wild; if (kind === 'drive') { T *= 1 - .042 * gv; if (!smash) sp.t = Math.min(1.8, sp.t * fx); sp.s = clamp(sp.s * (1 + (fx - 1) * .4), -1.5, 1.5); } else if (kind === 'chop') sp.t = Math.max(-1.4, sp.t * (drop ? 1 + .25 * (fx - 1) : fx)), sp.s *= fx; const st = this.cfg.strict * (1 - (gc > 0 ? .06 : .09) * gc + .04 * Math.max(0, gv)); tx += this.g() * (.012 + (2 - q) * .012) * st + tau * .35 * st + (kind === 'drive' || kind === 'block' ? inc.s * .03 * Math.max(0, ge) : 0); // un revêtement qui accroche prend aussi l'effet d'en face
-      if (q) tx = clamp(tx, -.64, .64); // au bon moment, la balle reste dans la table
+      if (q) tx = clamp(tx, -COIN - .02, COIN + .02); // au bon moment, la balle reste dans la table
       const pmax = lerp(.46, 1.1, clamp((b.y - .86) / .30, 0, 1)) - Math.max(0, -inc.t - .3) * .2 + (q === 2 && this.mode === 'duel' && this.recuAm ? CFG.flick : 0), over = rush || (q === 2 && this.mode !== 'duel') ? 0 : Math.max(0, p - pmax);
       if (kind === 'drive' && !smash && p > pmax && !rush) { p = pmax; T = lerp(CFG.vol[0], CFG.vol[1], p); } if (kind === 'drive' && !derriere) T *= (b.z + d) / (b.z + 1); // la profondeur suit le geste : force, moment, hauteur de la balle, point de contact. Plus court ne veut pas dire plus lent d += (q ? 0 : Math.max(0, over - .1) * .5) + this.g() * .012 * st; if (over > .2) whyTip = 'overpower'; else if (wild) whyTip = 'force'; else if (!q) whyTip = tau < 0 ? 'early' : 'late';
       this.blk = sauve ? this.blk || 0 : kind === 'block' ? (this.blk || 0) + 1 : soft || (kind === 'drive' && p < .3) || popped ? (this.blk || 0) + .5 : 0; const lim = this.cfg.gs < .8 * ARC ? 6 : 2; if (this.blk >= lim && this.mode !== 'tuto') this.emit('passif', { bloc: kind === 'block' }); if (this.blk > lim && this.mode !== 'duel' && this.rnd() < (kind === 'block' ? .42 * (1 - .15 * gt) : .13) * (this.blk - lim)) { whyTip = kind === 'block' ? 'passive' : 'flood'; if (this.mode === 'match' && this.cfg.kill && this.rnd() < this.cfg.kill) kill = true; else if (kind === 'block') rate = true; else d += .55; } if (inc.t < -.3 && kind !== 'chop') { const lift = clamp(Math.max(0, g.y) / (inc.t < -.8 ? 3.4 : 2.5), 0, 1), def = Math.max(0, -inc.t * .8 * (1 + .25 * ge) - lift - (q ? .3 : .1)); if (def > .05) { whyTip = 'lift'; if (q) { clear = .02; T = Math.max(T, .5); } else clear = -.05 - def * .12; } else if (kind === 'drive') this.stats.lift++; }
@@ -219,7 +219,7 @@ export class Game {
   rates() { return (this.try || 0) - this.ok; }
   tutoHit(kind, g, tx, brut, tau, q, smash) {
     const s = this.cours[this.step]; if (!s) return; const M = this.mes; let trop = false, mou = false, z = null;
-    let good = !this.fault && (s.key === 'mur' ? kind === 'block' : s.key === 'smash' ? smash : s.key === 'block' || (s.key === 'chop' || s.key === 'drop' ? kind === 'chop' : kind === 'drive' && (s.key !== 'side' || Math.abs(tx) > .3)));
+    let good = !this.fault && (s.key === 'mur' ? kind === 'block' : s.key === 'smash' ? smash : s.key === 'block' || (s.key === 'chop' || s.key === 'drop' ? kind === 'chop' : kind === 'drive' && (s.key !== 'side' || Math.abs(tx) > .25)));
     if (s.key === 'drop') { const e = this.path.ev.find(e => e.type === 'table'); z = e && e.side < 0 ? -e.z : null; trop = good && !(this.last.drop && z !== null && z <= ZONE); good = good && !trop; }
     if (s.cal === 'd' && good && M.c.length && brut.s > mediane(M.c) * Math.min(.95, .75 + .05 * this.rates())) { good = false; trop = true; }
     if (s.cal === 'f' && good && M.n.length && brut.s < mediane(M.n) * 1.25) { good = false; mou = true; } // « Fort ! » : nettement plus vite que ta frappe d'avant
