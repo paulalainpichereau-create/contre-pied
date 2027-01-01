@@ -8,12 +8,14 @@ export function reglage(m, gs) { // m : vitesses relevées (largeurs/s) et déca
   r.ms = m.tau.length >= 4 ? Math.round(clamp(mediane(m.tau) / gs * 850, -60, 60)) : 0; return r;
 }
 const parPaliers = (s, P) => { let a = [0, 0]; for (const p of P) { if (s <= p[0]) return a[1] + (s - a[0]) * (p[1] - a[1]) / (p[0] - a[0]); a = p; } return Math.min(4.1, a[1] + (s - a[0]) * .06); }; // au-delà de ta frappe forte, la force plafonne
+const DOIGTB = [[1.5, 1.4], [2.9, 2.7], [6, 3.7]]; // vers le bas, main inconnue
 const DOIGT = [[2.5, 2], [4.5, 2.4], [8, 3.6]]; // main inconnue : un doigt va vite sur un téléphone sans que l'on veuille frapper fort
 export const typeDe = (x, main) => (x >= .5) === (main !== 'g') ? 'cd' : 'rv'; // x à l'écran : à droite d'un droitier, c'est son coup droit
 export function normal(g, r0, type) { // vitesse mesurée -> vitesse type du moteur, le sens du geste ne change pas
   if (!g.s || (r0 && r0.brut)) return g; const r = r0 && r0[type] && r0[type].n ? { ...r0, ...r0[type] } : r0; // coup droit et revers ont chacun leur réglage
   const bas = g.y < -CFG.bas * g.s, su = r && (bas ? r.d : r.n);
-  const s = parPaliers(g.s, !su ? DOIGT : bas ? [[r.d, 1.4], [Math.sqrt(r.d * r.c), CFG.dropS], [r.c, 3.7]] : [[r.n * .5, 1.35], [r.n, 2.2], [r.f, 3.6]]), k = s / g.s; return { x: g.x * k, y: g.y * k, s };
+  const seuil = bas && su ? Math.min(Math.sqrt(r.d * r.c), r.n ? r.n * .6 : 9) : 0; // entre amortie et coupe : se juge sur la vitesse de ta frappe normale. Un geste vers le bas franchement plus lent qu'elle pose la balle, sinon il coupe
+  const s = parPaliers(g.s, !su ? bas ? DOIGTB : DOIGT : bas ? [[seuil * .52, 1.4], [seuil, CFG.dropS], [Math.max(r.c, seuil * 1.6), 3.7]] : [[r.n * .5, 1.35], [r.n, 2.2], [r.f, 3.6]]), k = s / g.s; return { x: g.x * k, y: g.y * k, s };
 }
 // ===== RÉGLAGE CONTINU : les dernières frappes jouées disent ce que « normal » et « fort » veulent dire pour cette main =====
 const rang = (a, q) => { const b = [...a].sort((x, y) => x - y); return b[Math.min(b.length - 1, Math.floor(b.length * q))]; };

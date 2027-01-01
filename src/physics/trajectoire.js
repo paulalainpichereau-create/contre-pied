@@ -1,6 +1,6 @@
 import { clamp, lerp } from './outils.js';
 import { TB, CAM, CFG, ARC } from './constants.js';
-const KMde = t => t < 0 ? CFG.KM * CFG.plane : CFG.KM; // une balle coupée plane un peu, sans traîner en l'air
+const KMde = t => t < 0 ? CFG.KM * CFG.plane : CFG.KM; // l'effet lifté plonge, l'effet coupé porte : même force, sens contraire
 // ===== CAMERA : projection commune au jeu et au rendu =====
 export const _p = Math.atan2(CAM.y - CAM.ty, CAM.z - CAM.tz), _c = Math.cos(_p), _s = Math.sin(_p);
 // ===== PHYSIQUE =====
@@ -12,8 +12,9 @@ function deriv(b) {
   b.vx += ax * D; b.vy += ay * D; b.vz += az * D; b.x += b.vx * D; b.y += b.vy * D; b.z += b.vz * D;
 }
 function bounce(b) {
-  b.vy = -b.vy * .87; const h = Math.hypot(b.vx, b.vz) || 1e-6, f = b.st >= 0 ? Math.min(1.3, .82 + .2 * b.st + .32 * Math.max(0, b.st - .75)) : Math.max(.12, .84 + b.st * CFG.frein / h); // l'effet coupé freine la balle au rebond, surtout si elle est lente
-  b.vx = b.vx * f + b.ss * .5; b.vz *= f; b.st *= .6; b.ss *= .4;
+  // lois mesurées en caméra rapide : le point de contact glisse ou roule selon la vitesse ET l'effet. Lifté : la balle accélère ; coupé : elle freine et garde son effet
+  const n = -b.vy, e = clamp(CFG.reb[0] - CFG.reb[1] * n, .8, .92), h = Math.hypot(b.vx, b.vz) || 1e-6, w = CFG.tour * b.st, g = h - w, a = Math.min(.4, CFG.mu * (1 + e) * n / (Math.abs(g) || 1e-6)), f = Math.max(.12, (h - a * g) / h);
+  b.vy = n * e; b.vx = b.vx * f + b.ss * .3; b.vz *= f; b.st = (w + 1.5 * a * g) / CFG.tour; b.ss *= .55;
 }
 export function simulate(p, v, sp, maxT = 3.2) {
   const b = { x: p.x, y: p.y, z: p.z, vx: v.x, vy: v.y, vz: v.z, st: sp.t, ss: sp.s };

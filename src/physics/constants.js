@@ -2,17 +2,18 @@
 export const TB = { L: 1.37, W: 0.7625, H: 0.76, NET: 0.1525, R: 0.02 };
 export const CAM = { x: 0, y: 2.2, z: 5.6, ty: 0.98, tz: -0.3, K: 0.215 };
 export const CFG = {
-  G: 9.81, KD: 0.10, KM: 0.8, KS: .9, DT: 1 / 240,
+  G: 9.81, KD: 0.14, KM: 0.7, KS: .7, // effet 1 = 100 tours par seconde
+  reb: [.92, .015], mu: .25, tour: 12.57, // rebond sur la table : hauteur rendue (un peu moins si elle tape fort), frottement, vitesse de la surface à 100 tr/s (m/s)
+  DT: 1 / 240,
   target: 11,             // points pour gagner
   swipe: 1.0,             // vitesse mini (largeurs d'écran/s) d'un vrai coup
   hitR: 0.118,            // rayon de contact (largeur d'écran)
   early: 0.15, late: 0.17,// fenêtre de frappe autour de l'instant idéal (s de jeu)
   netLag: .13, netT: .85, // une frappe parfaite prend de vitesse
   dropLag: .22,           // surprise de l'adversaire sur une amortie réussie (s)
-  lift: [.3, .3, .8], lat: [.15, .45], coupe: [.5, .25], gearFx: .28, rebond: .75, rPal: .088, gene: .9, // effets du joueur : lift, latéral, coupé ; part de la raquette par point d'effet
+  vol: [.58, .28], lift: [.2, .25, .85], lat: [.15, .45], coupe: [.45, .35], gearFx: .28, rebond: .75, rPal: .088, gene: .9, // effets du joueur : lift, latéral, coupé ; part de la raquette par point d'effet
   tReponse: .04,          // retard moyen (s) entre la balle arrivée chez l'autre et sa réponse, réparti sur tout le vol
-  frein: .55,             // ce qu'une balle coupée perd de vitesse au rebond
-  plane: .35,             // part de la portance gardée par une balle coupée
+  plane: 1,               // part de la portance gardée par une balle coupée
   tTrajet: .28,            // temps ajouté (s) quand la balle part loin de la raquette, par largeur d'écran à parcourir au-delà d'un quart
   bas: .62,              // un geste ne coupe la balle que s'il descend franchement ; un geste de côté qui plonge un peu reste une frappe
   dropS: 2.7,             // vers le bas, sous cette vitesse : amortie
