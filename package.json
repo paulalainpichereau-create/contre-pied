@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node tests/reference.mjs && node tests/determinisme.mjs && node serveur/tests/arbitre.mjs && node serveur/tests/tournoi.mjs && node serveur/tests/ligue.mjs && node tests/calibrage.mjs && node tests/langue.mjs"
+    "test": "node tests/reference.mjs && node tests/determinisme.mjs && node serveur/tests/arbitre.mjs && node serveur/tests/tournoi.mjs && node serveur/tests/ligue.mjs && node serveur/tests/mesures.mjs && node tests/calibrage.mjs && node tests/langue.mjs"
   },
   "dependencies": {
     "peerjs": "1.5.5",

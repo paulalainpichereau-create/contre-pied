@@ -12,6 +12,7 @@ import { home, show, startTuto, rondUI } from './menus.js';
 import { el, b, P, T3, cadre } from './tournoi.js';
 import { dessin, bot } from './icones.js';
 import { drapeau, pays } from './pays.js';
+import { mesures } from './mesure.js';
 const car = () => sv.car = sv.car || {}, moi = () => ({ id: sv.moi.id, cle: sv.moi.cle }), phrase = s => s[0].toUpperCase() + s.slice(1);
 let F = null, mot = '', arme = '', vu = 0;
 // ----- mesure : chaque frappe jouée nourrit une ou deux caractéristiques
@@ -28,13 +29,15 @@ const carte = f => el('div', { className: 'lco' }, el('b', {}, String(f.cote)), 
 const jeu = C => { const s = style(C); return s ? P(phrase(STYLES[s].mot) + '.', 'sty') : null; };
 // ----- mon profil
 function local() { const l = sv.lg || {}, f = sv.fi || {}; return { nom: sv.nm || 'Joueur', cote: DEMO ? l.cote || DEPART : f.cote || DEPART, joues: DEMO ? l.joues | 0 : f.cote ? 1 : 0, gagnes: DEMO ? l.gagnes | 0 : sv.vic | 0, rang: f.rang, total: f.total }; }
-export async function profil() { audio(); mot = arme = ''; F = local(); show('tn'); E.retour = home; dessine(); const n = ++vu, r = await lit(); if (n !== vu || E.scr !== 'tn') return; if (r) { if (r.erreur) mot = r.erreur; else { F = r; sv.nm = r.nom; if (sv.moi) sv.moi.nom = r.nom; save(); } dessine(); } }
+export async function profil() { audio(); mot = arme = ''; F = local(); show('tn'); E.retour = home; dessine(); const n = ++vu, r = await lit(); if (n !== vu || E.scr !== 'tn') return; if (r) { if (r.erreur) mot = r.erreur; else { F = r; if (r.responsable && sv.mes === undefined) { sv.mes = false; delete sv.me; } sv.nm = r.nom; if (sv.moi) sv.moi.nom = r.nom; save(); } dessine(); } }
 const agit = async (chemin, o) => { const r = await appelle('/profil/' + chemin, { ...moi(), ...o }); mot = r.erreur ? phrase(r.erreur) + '.' : ''; return r; };
 function dessine() { const f = F, C = car(), nom = el('input', { id: 'pnm', maxLength: 14, autocomplete: 'off', value: f.nom === 'Joueur' ? '' : f.nom, placeholder: 'Ton pseudo' }), cod = el('input', { id: 'pcd', maxLength: 16, autocomplete: 'off', autocapitalize: 'characters', placeholder: 'J’ai déjà un code', 'aria-label': 'J’ai déjà un code' }), aide = sv.rond !== false;
   cadre('Mon profil', [mot && P(mot, 'tno'), el('h3', { className: 'pno' }, f.nom), carte(f), courbe(f.courbe),
     jeu(C), TYPES.map(t => rangee(C, t)), T3('Réglages'),
     choix([['g', 'Gaucher'], ['d', 'Droitier']], sv.main === 'g' ? 'g' : 'd', k => { if (k === (sv.main || 'd')) return; sv.main = k; const c = sv.cal; if (c && (c.cd || c.rv)) { const x = c.cd; if (c.rv) c.cd = c.rv; else delete c.cd; if (x) c.rv = x; else delete c.rv; } const x = C.cd; if (C.rv) C.cd = C.rv; else delete C.cd; if (x) C.rv = x; else delete C.rv; synchro(); dessine(); }),
     choix([[true, 'Cercle d’aide'], [false, 'Sans cercle']], aide, k => { sv.rond = k; save(); rondUI(); dessine(); }), choix([['fr', 'Français'], ['en', 'English']], document.documentElement.lang === 'en' ? 'en' : 'fr', k => { if (k === document.documentElement.lang) return; sv.lang = k; save(); location.reload(); }),
+    !DEMO && [choix([[true, 'Statistiques anonymes'], [false, 'Aucune']], sv.mes !== false, k => { sv.mes = k; if (!k) delete sv.me; save(); dessine(); }), P('Des totaux par jour, pour améliorer le jeu. Rien ne permet de te reconnaître.', 'tpe')],
+    f.responsable && b('sec', 'Voir les mesures du jeu', () => { E.retour = profil; mesures(); }),
     el('label', { htmlFor: 'pnm' }, 'Pseudo'), el('div', { className: 'tdu' }, nom, b('sec', 'Changer', async () => { const n = nomPropre(nom.value); if (!n) { mot = 'Choisis un pseudo.'; return dessine(); } if (!DEMO && sv.moi) { const r = await agit('nom', { nom: n }); if (r.erreur) return dessine(); sv.moi.nom = n; } sv.nm = n; F.nom = n; save(); mot = 'Pseudo changé.'; dessine(); })),
     !DEMO && [T3('Garder mon profil'), sv.moi ? [P(sv.sec ? 'Note ce code et garde-le pour toi.' : 'Un code pour retrouver ton profil ailleurs.', 'tpe'), sv.sec && el('p', { className: 'sec12' }, sv.sec.replace(/(.{4})(?=.)/g, '$1 ')), b('sec', sv.sec ? 'Changer de code' : f.secours ? 'Créer un nouveau code' : 'Créer mon code', async () => { const r = await agit('secours'); if (!r.erreur) { sv.sec = r.code; save(); } dessine(); })] : null,
       cod, b('sec', arme === 'retrouve' ? 'Confirmer : remplacer le profil de cet appareil' : 'Retrouver mon profil', async () => { const c = lisible(cod.value) || arme2; if (c.length !== 12) { mot = 'Le code a douze signes.'; return dessine(); } if (sv.moi && f.joues && arme !== 'retrouve') { arme = 'retrouve'; arme2 = c; return dessine(); } arme = ''; const r = await appelle('/retrouve', { code: c }); if (r.erreur) { mot = phrase(r.erreur) + '.'; return dessine(); } sv.moi = { id: r.id, cle: r.cle, nom: r.nom }; sv.nm = r.nom; sv.sec = c; sv.pq = 0; sv.fi = null; sv.vic = 0; save(); track('retrouve'); await profil(); mot = 'Profil retrouvé.'; dessine(); }),

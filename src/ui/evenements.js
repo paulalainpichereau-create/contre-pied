@@ -14,6 +14,7 @@ import { txt, msg, hint, quick, WHY, cause, scoreUI } from './messages.js';
 import { note, ratee } from './frappes.js';
 import { duelEnd, duo } from '../net/liaison.js';
 import { home, endScreen } from './menus.js';
+import { mesure } from './mesure.js';
 // ===== JEU : liaison moteur, rendu, interface =====
 export function setFoe(i) { if (E.foe) E.foe.dispose(); E.foe = new Player(OPPS[i]); }
 export let lastTau = 0;
@@ -21,7 +22,7 @@ export function onEv(k, d) {
   // en match, le jeu ne commente pas : seulement le score, les sets et la balle de match. Les explications sont dans la revue
   if (k === 'serve') { $('#v0').classList.toggle('on', d.who === 0); $('#v1').classList.toggle('on', d.who === 1); hint(''); if (d.who === 1 && G.mode !== 'tuto' && ((sv.co = sv.co || {}).rec | 0) < 4) sv.co.rec = (sv.co.rec | 0) + 1; /* les trois premières fois, la main fantôme montre le geste */ const mp = G.isMatchPoint(), m = mp >= 0 && duo.salle && !duo.salle.decisif(mp) ? -1 : mp; /* une balle de set ne s'annonce pas */ if (G.mode === 'match') { const t = G.ton() > 0; if (t && !E.ton) { SFX.tonne(); buzz([12, 70, 12, 70, 12]); } E.ton = t; } if (m >= 0) { $('#ral').textContent = 'Balle de match'; $('#ral').classList.add('on'); SFX.heart(); SFX.rythme(m ? 4 : 7); cadence(m ? 4 : 7); joie(.35, 2); buzz([25, 110, 25]); } }
   else if (k === 'contact') { if (d.x !== undefined) buzz(8); }
-  else if (k === 'hit') { if (d.by === 0) lastTau = d.tau || 0;
+  else if (k === 'hit') { if (G.rally >= 3 && G.mode !== 'voir') mesure('echange'); if (d.by === 0) lastTau = d.tau || 0;
     if (d.by === 0 && G.mode !== 'tuto') { const p = atterrit(G.path, G.fault), sv = d.q === 'service'; if (!sv) note(d, p); E.J.coups.push({ service: sv, kind: d.kind, drop: !!d.drop, q: d.q, tau: d.tau || 0, aim: sv || !G.last || G.last.aim == null ? null : G.last.aim, x: p && p.x, z: p && p.z, out: !!G.fault, ix: d.imp && d.imp.x, iy: d.imp && d.imp.y }); }
     if (d.by === 0) { d.drop ? SFX.drop() : SFX.hit(d.p, d.sp.t < -.3); E.shake = Math.max(E.shake, d.smash ? .05 : d.p * .018); if (d.q !== 'service') { const dr = d.kind !== 'block', dire = G.mode === 'tuto' ? quick : () => { }; if ((d.loin || d.derriere) && G.mode === 'match') SFX.souffle(.7); if (d.drop) { const ok = !d.popped; dire(!ok ? 'Trop haute' : d.soin > .8 ? 'Parfait' : '', !ok ? '#e3e5ea' : '#ffd23f', d.pos); if (ok && d.soin > .8) burst(d.pos, 8, .9); } else if (dr && d.q === 2) { dire('Parfait', '#ffd23f', d.pos); burst(d.pos, d.smash ? 26 : 10, 1.6); } else if (d.smash && G.mode !== 'tuto') burst(d.pos, 20, 1.6); else if (dr && d.q === 0) dire(d.tau < 0 ? 'Trop tôt' : 'Trop tard', '#e3e5ea', d.pos); buzz(d.smash ? 45 : d.drop ? 6 : d.kind === 'block' ? 9 : d.q === 2 ? 26 : 14); } else { sv.nServe = (sv.nServe | 0) + 1; hint(''); buzz(12); } }
     else { SFX.hit(d.p * .7, d.sp.t < -.3); if (d.smash) { E.shake = .03; SFX.souffle(.8); } }
