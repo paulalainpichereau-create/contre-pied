@@ -13,9 +13,9 @@ function dit(v, code) {
   const nom = logos.get(code)?.nom || 'Tournoi', moi = v.joueurs.find(j => j.moi), t = api.maintenant(), joue = v.inscrit && moi && !moi.retire; if (!joue && !v.chef) return null;
   if (v.etape === 'inscriptions') return [2, nom, `${v.joueurs.filter(j => j.la).length} en ligne`];
   if (v.etape === 'fini') return vuPodium1(v, code, nom) ? null : [1, nom, 'Voir le podium'];
-  const m = joue && v.match; if (m) { if (m.la || (m.accord && m.accord - t < 9e5)) return [5, m.contre, 'À toi de jouer', true]; if (m.accord) return [4, m.contre, jourDe(m.accord) === jourDe(t) ? heure(m.accord) : quand(m.accord)]; return m.siens.length ? [4, m.contre, 'Propose une heure', true] : [3, m.contre, `Encore ${reste(m.limite)}`]; }
+  const m = joue && v.match; if (m) { if (m.la || (m.accord && m.accord - t < 9e5)) return [5, m.contre, 'À toi de jouer', true]; if (m.accord) return [4, m.contre, jourDe(m.accord) === jourDe(t) ? heure(m.accord) : quand(m.accord)]; return m.siens.length ? [4, m.contre, 'Choisis une heure', true] : [3, m.contre, `Encore ${reste(m.limite)}`]; }
   const F = v.tours[v.tours.length - 1]; if (F.matchs[0].direct) return [3, nom, 'Finale en direct', true];
-  const perdu = v.tours.some(r => r.matchs.some(x => x.moi && x.etat === 'fini' && x.gagne !== x.moi)); return [1, nom, joue && !perdu ? 'Qualifié' : (v.tours.find(r => r.matchs.some(x => x.etat !== 'fini')) || F).nom]; }
+  const perdu = v.tours.some(r => r.matchs.some(x => x.moi && x.etat === 'fini' && x.gagne !== x.moi)); return [1, nom, perdu ? 'Éliminé' : joue ? 'Qualifié' : (v.tours.find(r => r.matchs.some(x => x.etat !== 'fini')) || F).nom]; }
 function peint() {
   const L = [...vues].map(([c, v]) => [c, dit(v, c)]).filter(x => x[1]).sort((a, b) => b[1][0] - a[1][0]), z = $('#ftn'); z.hidden = !L.length; if (!L.length) { vise = null; avant = ''; return; }
   const [c, d] = L[0], g = logos.get(c) || {}, cle = c + d.slice(1, 3).join(); vise = c; if (cle === avant) return; const neuf = avant && avant.startsWith(c); avant = cle; z.classList.toggle('vif', !!d[3]);
