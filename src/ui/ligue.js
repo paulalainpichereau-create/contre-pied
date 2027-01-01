@@ -45,8 +45,8 @@ function cherche() { if (!$('#tc .ren')) t0 = 0; show('tn'); E.retour = quitte; 
   const un = async () => { if (occupe || E.scr !== 'tn' || n !== essai || document.hidden) return; occupe = true; const r = await appelle('/ligue/chercher', moi()); occupe = false; if (n !== essai) return; if (r.erreur) { clearInterval(tic); F.cherche = false; note = r.erreur; return dessine(); } if (r.salle) { clearInterval(tic); return trouve(r); } };
   if (DEMO) { const l = lg(), der = l.derniers[0]; trouve({ contre: proche(l, der && der.contre) }); return; }
   un(); tic = setInterval(un, 2000); }
-function trouve(r) { F.cherche = false; const n = ++essai, c = r.contre; if (!t0) cherchant(); // on voit au moins un aller de balle avant l'arrivée de l'adversaire
-  setTimeout(() => { if (n !== essai || E.scr !== 'tn') return; t0 = 0; SFX.armed(); buzz([20, 50, 20]); face(r); setTimeout(() => n === essai && E.scr === 'tn' && joue(r), 1700); }, Math.max(0, 750 - (performance.now() - t0))); }
+function trouve(r) { F.cherche = false; const n = ++essai, c = r.contre; if (!t0) cherchant(); // on a le temps de voir la salle noire avant l'arrivée de l'adversaire
+  setTimeout(() => { if (n !== essai || E.scr !== 'tn') return; t0 = 0; face(r); setTimeout(() => n === essai && E.scr === 'tn' && joue(r), 2500); }, Math.max(0, 1500 - (performance.now() - t0))); }
 const face = (r, part = () => { essai++; ouvre(); }) => rencontre('Ligue', { moi: soi(), contre: r.contre, dit: `${r.contre.nom}, ${r.contre.cote}`, bas: r.amical ? P('Match amical') : gain(r.contre), part });
 function gain(c) { const j = { cote: F.cote, joues: F.joues }; return el('p', { className: 'enj' }, el('span', { 'aria-label': 'Victoire' }, signe(nouvelleCote(j, c, 1) - F.cote)), el('span', { 'aria-label': 'Défaite' }, signe(nouvelleCote(j, c, 0) - F.cote))); }
 function joue(r) { const c = r.contre, retour = () => { F = null; ouvre(true); }; note = ''; E.retour = null; E.tm = { sortie: retour }; E.forf = r.amical ? '' : signe(nouvelleCote({ cote: soi().cote || DEPART, joues: F ? F.joues : 9 }, c, 0) - (soi().cote || DEPART)); let delta = null, prix = '', piece = '';

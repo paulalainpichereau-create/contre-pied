@@ -17,6 +17,7 @@ import { ouvreHabillage } from './ui/habillage.js';
 import { ouvreTournoi } from './ui/tournoi.js';
 import { ticPodium, auPodium } from './ui/podium.js';
 import { camera as camPodium } from './render/podium.js';
+import { anime as animeRecherche, noir } from './render/recherche.js';
 import './ui/ligue.js';
 import './ui/profil.js';
 import './ui/revue.js';
@@ -79,8 +80,8 @@ function step(dt, now) {
   // particules, filet, public, ambiance
   for (let i = 0; i < PN; i++) { const p = pV[i]; if (p.l > 0) { p.l -= live; p.y -= 3 * live; pP[i * 3] += p.x * live; pP[i * 3 + 1] += p.y * live; pP[i * 3 + 2] += p.z * live; if (p.l <= 0) pP[i * 3 + 1] = -9; } } pG.attributes.position.needsUpdate = true;
   if (net.userData.k > .02) { net.userData.k *= Math.exp(-dt * 6); const p = net.geometry.attributes.position, q = net.userData.k * Math.cos(now * .03) * .06; for (let i = 0; i < p.count; i++) p.setZ(i, q * Math.exp(-((p.getX(i) - net.userData.x) ** 2) * 18)); p.needsUpdate = true; }
-  const exc = G.state === 'point' && G.mode === 'match' ? 1 : Math.min(1, (G.rally || 0) / 14); { const pub = !(on && G.mode === 'tuto'); foule.visible = pub; if (pub) vitFoule(dt, on ? Math.min(1, (G.rally || 0) / 12) : 0, qual, on ? .3 + .1 * Math.min(1, Math.max(0, G.state === 'point' ? 1 : 0)) : E.scr === 'home' && !$('#home').classList.contains('hab') ? .3 : auPodium() ? .42 : .2, on ? G.ball.x / .8 : 0); } if (crowdG) crowdG.gain.value += ((G.mode === 'tuto' && on ? 0 : !on ? .1 : G.state === 'point' ? .24 : (G.rally || 0) > 0 ? .05 + .22 * Math.max(0, exc - .4) : .11) - crowdG.gain.value) * .04; // il se tait pendant l'échange, puis gronde quand l'échange dure
-  key.intensity = lerp(1.25, .55, k);
+  const exc = G.state === 'point' && G.mode === 'match' ? 1 : Math.min(1, (G.rally || 0) / 14); { const pub = !(on && G.mode === 'tuto'); foule.visible = pub; if (pub) vitFoule(dt, on ? Math.min(1, (G.rally || 0) / 12) : 0, qual, noir() ?? (on ? .3 + .1 * Math.min(1, Math.max(0, G.state === 'point' ? 1 : 0)) : E.scr === 'home' && !$('#home').classList.contains('hab') ? .3 : auPodium() ? .42 : .2), on ? G.ball.x / .8 : 0); } if (crowdG) crowdG.gain.value += ((G.mode === 'tuto' && on ? 0 : !on ? .1 : G.state === 'point' ? .24 : (G.rally || 0) > 0 ? .05 + .22 * Math.max(0, exc - .4) : .11) - crowdG.gain.value) * .04; // il se tait pendant l'échange, puis gronde quand l'échange dure
+  key.intensity = lerp(1.25, .55, k); animeRecherche(dt, 2 * Math.atan(CAM.K * G.aspect) * 180 / Math.PI);
 }
 function ghost(now, rp, kf) { // main fantôme : montre le geste attendu
   const g = $('#ghost'), s = G.mode === 'tuto' && G.state === 'rally' && G.wait ? G.cours[G.step] : null, serv = G.state === 'myserve' && (sv.nServe | 0) < 3, rec = !s && G.mode === 'duel' && G.state === 'rally' && G.wait && sv.co && sv.co.rec > 0 && sv.co.rec < 4; if (E.scr !== 'play' || !rp || !(s || serv || rec)) { if (!g.hidden) g.hidden = true; return; } g.hidden = false; // caché pour de bon, et déplacé sur son propre calque : sinon Safari laisse des morceaux de cercle derrière lui
