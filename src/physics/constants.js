@@ -15,6 +15,7 @@ export const CFG = {
   tReponse: .04,          // retard moyen (s) entre la balle arrivée chez l'autre et sa réponse, réparti sur tout le vol
   plane: 1,               // part de la portance gardée par une balle coupée
   tTrajet: .28,            // temps ajouté (s) quand la balle part loin de la raquette, par largeur d'écran à parcourir au-delà d'un quart
+  fond: [-.42, .68, -.46, .24], derive: .3, // profondeur : un geste doux tombe court, un geste appuyé tombe long ; dérive de côté d'une frappe mal synchronisée (m)
   bas: .48,              // un geste ne coupe la balle que s'il descend franchement ; un geste de côté qui plonge un peu reste une frappe
   dropS: 2.7,             // vers le bas, sous cette vitesse : amortie
   buffer: 130,            // geste mémorisé (ms)
