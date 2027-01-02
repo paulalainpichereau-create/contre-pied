@@ -1,18 +1,18 @@
 <!DOCTYPE html>
 <html lang="fr"><head><meta charset="utf-8">
-<title>Sidespin</title>
+<title>Lilty</title>
 <meta name="description" content="Tennis de table 3D au doigt, contre six adversaires ou à deux par simple lien.">
-<meta property="og:title" content="Sidespin"><meta property="og:description" content="Un match de tennis de table ?">
+<meta property="og:title" content="Lilty"><meta property="og:description" content="Un match de tennis de table ?">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="theme-color" content="#16181d">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <link rel="preload" href="/contre-pied/fonts/barlow-condensed-600.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/contre-pied/fonts/barlow-condensed-700.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="/contre-pied/fonts/big-shoulders-900.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="icon" type="image/svg+xml" href="/contre-pied/icone.svg">  <script type="module" crossorigin src="/contre-pied/assets/index-PcYZaDEq.js"></script>
-  <link rel="stylesheet" crossorigin href="/contre-pied/assets/index-Bpy-_Sq8.css">
+<link rel="icon" type="image/svg+xml" href="/contre-pied/icone.svg"><link rel="apple-touch-icon" href="/contre-pied/icone-180.png">  <script type="module" crossorigin src="/contre-pied/assets/index-CiSUrbWv.js"></script>
+  <link rel="stylesheet" crossorigin href="/contre-pied/assets/index-TiOBskzb.css">
 </head><body>
 <div id="app">
- <div id="chg"><b>Sidespin</b><p>Chargement…</p><i></i><button hidden>Recharger</button><small></small></div>
+ <div id="chg"><b>Lilty</b><p>Chargement…</p><i></i><button hidden>Recharger</button><small></small></div>
  <style>#chg{z-index:9;color:#fff;text-align:center;background:#0d0f13;place-content:center;justify-items:center;gap:14px;padding:24px;font:600 20px/1.3 BC,Arial Narrow,sans-serif;display:grid;position:absolute;inset:0}#chg b{font:900 60px/.9 BS,BC,sans-serif}#chg i{background:linear-gradient(90deg,#ffd23f 40%,#3a3f49 0) 0/200%;border-radius:3px;width:120px;height:5px;animation:1.2s linear infinite chg}@keyframes chg{to{background-position:-200%}}#chg button{color:#16181d;background:#ffd23f;border-radius:6px;min-height:56px;padding:0 26px;font-size:24px}#chg small{color:#cdd1d8;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text;max-width:300px;font-size:14px}</style>
  <script>
  // tant que le jeu n'a pas démarré : on le dit, on réessaie si un fichier n'arrive pas, et on montre l'erreur s'il y en a une
@@ -37,7 +37,7 @@
  <div id="dir" class="sa" hidden><i class="nd" id="nd0"></i><i class="nd" id="nd1"></i><p id="dn">Direct <b></b></p><div id="dj" hidden><u><i></i></u><span></span><em></em></div><div id="dp"><button class="sec"></button><button class="sec"></button></div><div id="db"><button class="cta" id="dc" hidden></button><button class="sec" id="dq">Quitter</button></div></div>
  <button id="pz" aria-label="Pause" hidden><i></i></button>
  <main id="home" class="sa">
-  <header><div id="marque"><img id="lg" alt="" hidden><h1 id="logo">Sidespin</h1><p id="mot" hidden></p></div><div id="hb"><button class="ic" id="orgb" aria-label="Habillage du tournoi" hidden></button><button class="ic" id="snd" aria-label="Son"></button><button id="pf" data-i="profil" aria-label="Profil"><b id="nm"></b></button></div></header>
+  <header><div id="marque"><img id="lg" alt="" hidden><h1 id="logo">Lilty</h1><p id="mot" hidden></p></div><div id="hb"><button class="ic" id="orgb" aria-label="Habillage du tournoi" hidden></button><button class="ic" id="snd" aria-label="Son"></button><button id="pf" data-i="profil" aria-label="Profil"><b id="nm"></b></button></div></header>
   <div id="who"><button id="ftn" hidden></button></div>
   <div id="sal"><button aria-label="Arène précédente"></button><p><b></b></p><button aria-label="Arène suivante"></button></div>
   <button class="cta" id="go">Jouer</button>
@@ -60,7 +60,7 @@
   <div data-p="salle"><span class="lb">Ambiance</span><div class="sg" id="osal"><button data-v="gymnase">Gymnase</button><button data-v="arene">Arène</button><button data-v="club">Club</button><button data-v="toit">Toit de nuit</button><button data-v="plage">Plage</button><button data-v="jardin">Jardin</button></div>
    <span class="lb">Logo au sol</span><div class="sg" id="olos"><button data-v="non">Non</button><button data-v="oui">Oui</button></div></div>
   <div data-p="mots"><label for="omot">À l’accueil</label><input id="omot" maxlength="80" autocomplete="off" placeholder="Bonne chance à tous"><label for="ovic">Après une victoire</label><input id="ovic" maxlength="60" autocomplete="off" placeholder="Bravo, à la prochaine table"><label for="odef">Après une défaite</label><input id="odef" maxlength="60" autocomplete="off" placeholder="La revanche t’attend"></div>
-  <button class="sec" id="oraz">Revenir au style Sidespin</button></div>
+  <button class="sec" id="oraz">Revenir au style Lilty</button></div>
   <input type="file" id="ofic" accept="image/png,image/jpeg,image/webp,image/svg+xml" aria-label="Fichier du logo" hidden><input type="file" id="ofip" accept="image/png,image/jpeg,image/webp,image/svg+xml" aria-label="Fichier du partenaire" hidden>
   <footer><button class="cta" id="ovoir">Accueil</button><button class="cta" id="oess">Match</button></footer></section>
  <section id="pod" class="pan sa" hidden><p id="pok"></p><h2></h2><p id="pon"></p><div class="pbt"><button class="cta" id="po1">Garder l’image</button><button class="sec" id="po2">Continuer</button></div></section>
