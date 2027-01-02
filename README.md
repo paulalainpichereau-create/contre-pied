@@ -2,7 +2,7 @@
 
 Tennis de table 3D pour téléphone, à un doigt : la raquette suit le doigt, on balaye à travers la balle pour frapper.
 
-**Jouer :** https://paulalainpichereau-create.github.io/contre-pied/
+**Jouer :** https://lilty.app/
 
 - Six adversaires aux styles différents, puis des circuits de plus en plus difficiles
 - Une raquette à régler : bois, revêtement, mousse
@@ -14,7 +14,7 @@ Tennis de table 3D pour téléphone, à un doigt : la raquette suit le doigt, on
 npm install
 npm run dev      # jeu en local, rechargé à chaque modification
 npm test         # matchs de référence, déterminisme, arbitre
-npm run build    # produit dist/, prêt pour /contre-pied/
+npm run build    # produit dist/, valable à toute adresse
 ```
 
 `?debug=determinism` à la fin de l'adresse rejoue un échange et affiche l'écart entre deux exécutions (il doit valoir 0).
