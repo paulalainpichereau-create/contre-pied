@@ -1,4 +1,4 @@
-# Sidespin
+# Lilty
 
 Tennis de table 3D pour téléphone, à un doigt : la raquette suit le doigt, on balaye à travers la balle pour frapper.
 
