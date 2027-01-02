@@ -12,7 +12,7 @@ tag = "v1"
 new_sqlite_classes = ["Ligue", "Salle"]
 
 [vars]
-ORIGINE = "https://paulalainpichereau-create.github.io"
+ORIGINE = "https://paulalainpichereau-create.github.io,https://lilty.app,https://www.lilty.app"
 
 [observability]
 enabled = true
